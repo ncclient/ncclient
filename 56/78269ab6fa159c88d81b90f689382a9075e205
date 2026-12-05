@@ -1,0 +1,16 @@
+ncclient/transport/ssh.py
+  h_91cc131144e513 183-184,226-229,311-314
+test/unit/transport/test_ssh.py
+  h_91cc131144e513 353-379
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "5678269ab6fa159c88d81b90f689382a9075e205",
+  "prompts": {},
+  "humans": {
+    "h_91cc131144e513": {
+      "author": "Einar Nilsen-Nygaard <einarnn@gmail.com>"
+    }
+  }
+}
