@@ -180,6 +180,8 @@ class SSHSession(Session):
             sock                = None,
             keepalive           = None,
             environment         = None,
+            banner_timeout      = None,
+            auth_timeout        = None,
             auth_handler        = None):
 
         """Connect via SSH and initialize the NETCONF session. First attempts the publickey authentication method and then password authentication.
@@ -221,6 +223,10 @@ class SSHSession(Session):
         *environment* a dictionary containing the name and respective values to set.
 
         *auth_handler* is a handler function to use for interactive authentication (e.g. two-factor challenge).
+
+        *banner_timeout* is an optional timeout (in seconds) for reading the remote SSH protocol banner. When unset, paramiko's default is used. Raise this for slow devices that intermittently fail with "Error reading SSH protocol banner".
+
+        *auth_timeout* is an optional timeout (in seconds) for the SSH authentication phase. When unset, paramiko's default is used. Raise this for devices with slow authentication backends.
         """
         if not (host or sock_fd or sock):
             raise SSHError("Missing host, socket or socket fd")
@@ -302,6 +308,10 @@ class SSHSession(Session):
             sock.settimeout(timeout)
 
         self._transport = paramiko.Transport(sock)
+        if banner_timeout is not None:
+            self._transport.banner_timeout = banner_timeout
+        if auth_timeout is not None:
+            self._transport.auth_timeout = auth_timeout
         self._transport.set_log_channel(logger.name)
         if config.get("compression") == 'yes':
             self._transport.use_compression()
