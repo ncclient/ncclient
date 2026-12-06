@@ -167,7 +167,7 @@ class NCElement:
         else:
             self.__doc = self.remove_namespaces(self.__result)
 
-    def xpath(self, expression, namespaces={}):
+    def xpath(self, expression, namespaces={}, **kwargs):
         """Perform XPath navigation on an object
 
         Args:
@@ -175,6 +175,9 @@ class NCElement:
                 expression.
             namespaces: A dict of caller supplied prefix/xmlns to
                 append to the static dict of XPath namespaces.
+            **kwargs: Passed through to lxml's xpath(), e.g. XPath
+                variables (``val=...`` for ``$val``), ``extensions``
+                or ``smart_strings``.
         Returns:
             A list of 'lxml.etree._Element' should a match on the
             expression be successful.  Otherwise, an empty list will
@@ -183,7 +186,7 @@ class NCElement:
         self.__expression = expression
         self.__namespaces = XPATH_NAMESPACES
         self.__namespaces.update(namespaces)
-        return self.__doc.xpath(self.__expression, namespaces=self.__namespaces)
+        return self.__doc.xpath(self.__expression, namespaces=self.__namespaces, **kwargs)
 
     def find(self, expression):
         """return result for a call to lxml ElementPath find()"""
