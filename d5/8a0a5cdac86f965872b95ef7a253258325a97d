@@ -1,0 +1,22 @@
+test/unit/transport/test_ssh.py
+  s_a3de1311d496c0::t_579a2dc5347d85 380-405
+ncclient/transport/ssh.py
+  s_a3de1311d496c0::t_4aa6a9f04579c0 185-186,231,313-316
+  s_a3de1311d496c0::t_94617cfe3f8514 232
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d58a0a5cdac86f965872b95ef7a253258325a97d",
+  "prompts": {},
+  "sessions": {
+    "s_a3de1311d496c0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e7f462d0-83ca-4299-bd38-d650a9ca0d3e",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Einar Nilsen-Nygaard <einarnn@gmail.com>"
+    }
+  }
+}
