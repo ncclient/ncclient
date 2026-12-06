@@ -9,6 +9,7 @@ import ncclient.manager
 import ncclient.transport
 from ncclient.xml_ import *
 from ncclient.operations import RaiseMode
+from ncclient.operations.errors import TimeoutExpiredError
 from xml.etree import ElementTree
 
 
@@ -31,6 +32,18 @@ class TestSession(unittest.TestCase):
         call = mock_request.call_args_list[0][0][0]
         call = ElementTree.tostring(call)
         self.assertEqual(call, xml)
+
+    @patch('ncclient.transport.SSHSession')
+    @patch('ncclient.operations.RPC._request')
+    def test_close_session_timeout(self, mock_request, mock_session):
+        mock_request.side_effect = TimeoutExpiredError
+        session = ncclient.transport.SSHSession(self.device_handler)
+        obj = CloseSession(
+            session,
+            self.device_handler,
+            raise_mode=RaiseMode.ALL)
+        self.assertRaises(TimeoutExpiredError, obj.request)
+        session.close.assert_called_once_with()
 
     @patch('ncclient.transport.SSHSession')
     @patch('ncclient.operations.RPC._request')
