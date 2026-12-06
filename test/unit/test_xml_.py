@@ -57,6 +57,28 @@ class Test_NCElement(unittest.TestCase):
         self.assertEqual(result.find(".//host-name"), result.findall(".//host-name")[0])
         self.assertEqual(result.findall(".//host-name")[0].tag, "host-name")
 
+    def test_ncelement_reply_004(self):
+        """test parse rpc_reply and xpath with XPath variables"""
+        # read in reply1 contents
+        with open(file_path, 'r') as f:
+            reply = f.read()
+        device_params = {'name': 'junos'}
+        device_handler = manager.make_device_handler(device_params)
+        transform_reply = device_handler.transform_reply()
+        result = NCElement(reply, transform_reply)
+        # XPath variables are passed through to lxml
+        self.assertEqual(
+            result.xpath("//software-information[host-name=$host]/product-model",
+                         host="R1")[0].text,
+            "firefly-perimeter")
+        self.assertEqual(
+            result.xpath("//software-information[host-name=$host]", host="R2"),
+            [])
+        # existing positional namespaces argument still works alongside variables
+        self.assertEqual(
+            result.xpath("//package-information[name=$pkg]/name", {}, pkg="junos")[0].text,
+            "junos")
+
 
 class TestXML(unittest.TestCase):
 
