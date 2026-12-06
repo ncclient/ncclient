@@ -377,6 +377,32 @@ class TestSSH(unittest.TestCase):
         self.assertEqual(transport.banner_timeout, 'sentinel-banner')
         self.assertEqual(transport.auth_timeout, 'sentinel-auth')
 
+    @patch('paramiko.Transport')
+    @patch('ncclient.transport.ssh.SSHSession._post_connect')
+    @patch('ncclient.transport.ssh.SSHSession._auth')
+    def test_connect_disabled_algorithms(self, mock_auth, mock_pc,
+                                         mock_transport):
+        disabled = {'pubkeys': ['rsa-sha2-512', 'rsa-sha2-256'],
+                    'keys': ['rsa-sha2-512', 'rsa-sha2-256']}
+        sock = MagicMock()
+        device_handler = JunosDeviceHandler({'name': 'junos'})
+        obj = SSHSession(device_handler)
+        obj.connect(host='h', sock=sock, hostkey_verify=False,
+                    disabled_algorithms=disabled)
+        mock_transport.assert_called_once_with(sock,
+                                               disabled_algorithms=disabled)
+
+    @patch('paramiko.Transport')
+    @patch('ncclient.transport.ssh.SSHSession._post_connect')
+    @patch('ncclient.transport.ssh.SSHSession._auth')
+    def test_connect_disabled_algorithms_unset_leaves_paramiko_defaults(
+            self, mock_auth, mock_pc, mock_transport):
+        sock = MagicMock()
+        device_handler = JunosDeviceHandler({'name': 'junos'})
+        obj = SSHSession(device_handler)
+        obj.connect(host='h', sock=sock, hostkey_verify=False)
+        mock_transport.assert_called_once_with(sock)
+
     @patch('ncclient.transport.ssh.hexlify')
     @patch('os.path.expanduser')
     @patch('paramiko.HostKeys')

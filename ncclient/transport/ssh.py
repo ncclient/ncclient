@@ -182,7 +182,8 @@ class SSHSession(Session):
             environment         = None,
             banner_timeout      = None,
             auth_timeout        = None,
-            auth_handler        = None):
+            auth_handler        = None,
+            disabled_algorithms = None):
 
         """Connect via SSH and initialize the NETCONF session. First attempts the publickey authentication method and then password authentication.
 
@@ -227,6 +228,8 @@ class SSHSession(Session):
         *banner_timeout* is an optional timeout (in seconds) for reading the remote SSH protocol banner. When unset, paramiko's default is used. Raise this for slow devices that intermittently fail with "Error reading SSH protocol banner".
 
         *auth_timeout* is an optional timeout (in seconds) for the SSH authentication phase. When unset, paramiko's default is used. Raise this for devices with slow authentication backends.
+
+        *disabled_algorithms* is an optional dictionary passed to paramiko's `Transport` to disable specific algorithms, e.g. `{'pubkeys': ['rsa-sha2-512', 'rsa-sha2-256']}` for older devices whose SSH servers do not support RSA SHA-2 public key authentication. Keys are paramiko algorithm categories (e.g. `ciphers`, `macs`, `keys`, `kex`, `pubkeys`). When unset, paramiko's defaults are used. Note that this can only disable algorithms, not add them: paramiko 5.0 and later removed the legacy SHA-1 `ssh-rsa` signature algorithm entirely, so devices that only accept `ssh-rsa` for RSA public key authentication require `paramiko<5`.
         """
         if not (host or sock_fd or sock):
             raise SSHError("Missing host, socket or socket fd")
@@ -307,7 +310,10 @@ class SSHSession(Session):
             sock = socket.fromfd(int(sock_fd), socket.AF_INET, socket.SOCK_STREAM)
             sock.settimeout(timeout)
 
-        self._transport = paramiko.Transport(sock)
+        if disabled_algorithms is not None:
+            self._transport = paramiko.Transport(sock, disabled_algorithms=disabled_algorithms)
+        else:
+            self._transport = paramiko.Transport(sock)
         if banner_timeout is not None:
             self._transport.banner_timeout = banner_timeout
         if auth_timeout is not None:
