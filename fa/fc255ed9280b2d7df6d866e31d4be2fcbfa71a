@@ -1,0 +1,30 @@
+test/unit/transport/test_libssh.py
+  s_a3de1311d496c0::t_7ee516c2fab968 1-145,164-173,175-181,183-185,187-190,192-195,197-202,205-209,211,213-215,217-223,225-228,230,232-237,239-296
+  s_a3de1311d496c0::t_ebc875856d16d5 146-147,149-151,153-161,163,174,182,191,196,203-204
+  s_a3de1311d496c0::t_715bc467cdca0c 229
+  s_a3de1311d496c0::t_157702fb61b040 148,152,162,210,212,216,224,231,238
+  s_a3de1311d496c0::t_6da16195d31305 186
+test/unit/transport/libssh_netconf_server.py
+  s_a3de1311d496c0::t_a46209acd7d34b 1-100
+ncclient/transport/libssh.py
+  s_a3de1311d496c0::t_375cc18afecfb3 17,43-49,336-337,340-349,353-369,371-378,396,402-427,432-435,438-444
+  s_a3de1311d496c0::t_16cb5691e83abb 350-352
+ncclient/transport/session.py
+  s_a3de1311d496c0::t_375cc18afecfb3 248-251
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "fafc255ed9280b2d7df6d866e31d4be2fcbfa71a",
+  "prompts": {},
+  "sessions": {
+    "s_a3de1311d496c0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e7f462d0-83ca-4299-bd38-d650a9ca0d3e",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Einar Nilsen-Nygaard <einarnn@gmail.com>"
+    }
+  }
+}
