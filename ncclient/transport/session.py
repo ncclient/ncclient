@@ -245,6 +245,10 @@ class Session(Thread):
                             self.logger.debug('switching from sax to dom parsing')
                             self.parser = ncclient.transport.parser.DefaultXMLParser(self)
                             self.parser.parse(data)
+                    elif data is None:
+                        # Nothing was read (see _transport_read), e.g. only
+                        # transport-level control traffic arrived; not EOF.
+                        continue
                     elif self._closing.is_set():
                         # End of session, expected
                         break
