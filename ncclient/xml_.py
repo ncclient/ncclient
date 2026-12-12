@@ -173,8 +173,8 @@ class NCElement:
         Args:
             expression: A string representing a compliant XPath
                 expression.
-            namespaces: A dict of caller supplied prefix/xmlns to
-                append to the static dict of XPath namespaces.
+            namespaces: Prefix mappings that extend or override the
+                default XPath namespaces for this call only.
             **kwargs: Passed through to lxml's xpath(), e.g. XPath
                 variables (``val=...`` for ``$val``), ``extensions``
                 or ``smart_strings``.
@@ -183,10 +183,11 @@ class NCElement:
             expression be successful.  Otherwise, an empty list will
             be returned to the caller.
         """
-        self.__expression = expression
-        self.__namespaces = XPATH_NAMESPACES
-        self.__namespaces.update(namespaces)
-        return self.__doc.xpath(self.__expression, namespaces=self.__namespaces, **kwargs)
+        prefixes = XPATH_NAMESPACES
+        if namespaces:
+            prefixes = XPATH_NAMESPACES.copy()
+            prefixes.update(namespaces)
+        return self.__doc.xpath(expression, namespaces=prefixes, **kwargs)
 
     def find(self, expression):
         """return result for a call to lxml ElementPath find()"""
