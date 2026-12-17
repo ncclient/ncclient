@@ -14,6 +14,7 @@ from ncclient.transport.parser import DefaultXMLParser
 from ncclient.transport.session import Session
 from ssh.channel import Channel
 from ssh.exceptions import AuthenticationDenied, ChannelOpenFailure, KeyImportError
+from ssh.exceptions import BaseSSHError as LibSSHBaseError
 from ssh.exceptions import EOF as LibSSHEOF
 from ssh.exceptions import SSHError as LibSSHError
 from ssh.key import import_privkey_file, import_privkey_base64
@@ -166,7 +167,10 @@ class LibSSHSession(Session):
         self._session.options_set(KNOWNHOSTS, os.path.expanduser("~/.ssh/known_hosts"))
         self._session.options_set_port(port)
         self._session.set_socket(sock)
-        self._session.connect()
+        try:
+            self._session.connect()
+        except LibSSHBaseError as e:
+            raise SSHError(f"Negotiation failed: {e}") from e
 
         if hostkey_verify:
             is_known_host = False

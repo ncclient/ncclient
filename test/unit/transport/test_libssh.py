@@ -18,6 +18,7 @@ import threading
 import time
 import types
 import unittest
+from unittest import mock
 
 from ncclient.devices.default import DefaultDeviceHandler
 import ncclient.transport
@@ -43,6 +44,7 @@ def _stub_ssh_modules():
     mods["ssh.channel"].Channel = type("Channel", (), {})
     mods["ssh.session"].Session = type("Session", (), {})
     exc = mods["ssh.exceptions"]
+    exc.BaseSSHError = BaseSSHError
     for name in ("AuthenticationDenied", "ChannelOpenFailure", "KeyImportError", "EOF", "SSHError"):
         setattr(exc, name, type(name, (BaseSSHError,), {}))
     mods["ssh.key"].import_privkey_file = lambda *a, **k: None
@@ -245,6 +247,41 @@ class TestLibSSHSessionThreading(unittest.TestCase):
         self.assertFalse(session._transport_read_ready())
         channel.incoming += b"x"  # data buffered inside libssh, socket not readable
         self.assertTrue(session._transport_read_ready())
+
+
+@unittest.skipUnless(SUPPORTED_PYTHON, "libssh transport requires Python 3.10+")
+class TestLibSSHSessionConnect(unittest.TestCase):
+    """connect() must surface libssh handshake failures as ncclient SSHError,
+    like the paramiko transport does, instead of leaking ssh-python exceptions.
+    """
+
+    def _connect(self, side_effect):
+        sock, peer = socket.socketpair()
+        self.addCleanup(sock.close)
+        self.addCleanup(peer.close)
+        session = libssh.LibSSHSession(DefaultDeviceHandler())
+        with mock.patch.object(libssh, "LSession") as mock_session_cls:
+            mock_session_cls.return_value.connect.side_effect = side_effect
+            with self.assertRaises(libssh.SSHError) as ctx:
+                session.connect(host="127.0.0.1", username="user",
+                                sock=sock, hostkey_verify=False)
+        return ctx.exception
+
+    def test_connect_handshake_failure_is_wrapped(self):
+        error = libssh.LibSSHError("boom")
+        wrapped = self._connect(error)
+        self.assertIn("Negotiation failed", str(wrapped))
+        self.assertIn("boom", str(wrapped))
+        self.assertIs(wrapped.__cause__, error)
+
+    def test_connect_handshake_eof_is_wrapped(self):
+        # EOF is a sibling of ssh.exceptions.SSHError, not a subclass, yet a
+        # handshake failure may raise it (handle_error_codes maps SSH_EOF).
+        error = libssh.LibSSHEOF("eof")
+        wrapped = self._connect(error)
+        self.assertIn("Negotiation failed", str(wrapped))
+        self.assertIn("eof", str(wrapped))
+        self.assertIs(wrapped.__cause__, error)
 
 
 @unittest.skipUnless(SUPPORTED_PYTHON and HAVE_SSH_PYTHON,
