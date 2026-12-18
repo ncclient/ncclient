@@ -148,7 +148,7 @@ class SSHSession(Session):
 
     def close(self):
         self._closing.set()
-        if self._transport.is_active():
+        if self._transport is not None and self._transport.is_active():
             self._transport.close()
 
         # Wait for the transport thread to close.

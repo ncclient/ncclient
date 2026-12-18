@@ -116,3 +116,10 @@ class TestTLS(unittest.TestCase):
         session.close()
         mock_sock_close_fn.assert_called_once_with()
         self.assertFalse(session._connected)
+
+    def test_close_tls_never_connected(self):
+        session = TLSSession(MagicMock())
+        # _socket is None before connect(); close() must not raise
+        session.close()
+        session.close()
+        self.assertFalse(session._connected)
