@@ -52,7 +52,8 @@ class UnixSocketSession(Session):
 
     def close(self):
         self._closing.set()
-        self._socket.close()
+        if self._socket is not None:
+            self._socket.close()
         self._connected = False
 
     def connect(self, path=None, timeout=DEFAULT_TIMEOUT):
