@@ -60,6 +60,7 @@ def netconf_server(family, exchange=True):
         lambda peer, hostname, ctx: observed['sni'].append(hostname))
     listener = listener_for(family)
     release = threading.Event()
+    observed['stop_server'] = release.set
 
     def serve():
         try:
@@ -131,7 +132,7 @@ def bounded_hello():
         yield
 
 
-def exchange(host, port, **kwargs):
+def exchange(host, port, stop_server, **kwargs):
     with bounded_hello():
         connection = connect(host, port, **kwargs)
     try:
@@ -140,9 +141,9 @@ def exchange(host, port, **kwargs):
         reply = connection.get()
         assert reply.data_ele.find('{%s}value' % NS).text == 'ipv6'
     finally:
-        # Wake the existing session loop before closing its descriptor.
+        # Let the peer close before waiting for the session to read EOF.
         connection._session._closing.set()
-        connection._session._socket.shutdown(socket.SHUT_RDWR)
+        stop_server()
         connection._session.join(2)
         connection._session.close()
         assert not connection._session.is_alive()
@@ -160,7 +161,7 @@ def exchange(host, port, **kwargs):
 ])
 def test_tls_hello_and_rpc(family, host, kwargs, sni):
     with netconf_server(family) as (port, observed):
-        exchange(host, port, **kwargs)
+        exchange(host, port, observed['stop_server'], **kwargs)
         assert observed['sni'] == [sni]
 
 
@@ -169,7 +170,7 @@ def test_tls_aaaa_only_hostname():
         addresses = [(socket.AF_INET6, socket.SOCK_STREAM,
                       socket.IPPROTO_TCP, '', ('::1', port, 0, 0))]
         with patch('socket.getaddrinfo', return_value=addresses) as resolve:
-            exchange('localhost', port)
+            exchange('localhost', port, observed['stop_server'])
         resolve.assert_called_once_with('localhost', port, 0,
                                         socket.SOCK_STREAM)
         assert observed['sni'] == ['localhost']
@@ -201,7 +202,7 @@ def test_tls_falls_back_to_second_address():
             resolver = patch('socket.getaddrinfo', return_value=addresses)
             with resolver as resolve:
                 with patch('socket.socket', side_effect=retain):
-                    exchange('localhost', port)
+                    exchange('localhost', port, observed['stop_server'])
             failed = [s for s in created if s.family == socket.AF_INET6]
             assert failed
             assert all(s.fileno() == -1 for s in failed)
