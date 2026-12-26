@@ -48,31 +48,32 @@ def datastore_or_url(wha, loc, capcheck=None):
         sub_ele(node, loc)
     return node
 
-def build_filter(spec, capcheck=None):
+def build_filter(spec, capcheck=None, ns=BASE_NS_1_0):
     type = None
     if isinstance(spec, tuple):
         type, criteria = spec
         if type == "xpath":
             if isinstance(criteria, tuple):
-                ns, select = criteria
-                rep = new_ele_nsmap("filter", ns, type=type)
+                nsmap, select = criteria
+                rep = etree.Element(qualify("filter", ns), {"type": type}, nsmap)
                 rep.attrib["select"] = select
             else:
-                rep = new_ele("filter", type=type)
-                rep.attrib["select"]=criteria
+                rep = new_ele_ns("filter", ns, type=type)
+                rep.attrib["select"] = criteria
         elif type == "subtree":
-            rep = new_ele("filter", type=type)
+            rep = new_ele_ns("filter", ns, type=type)
             rep.append(to_ele(criteria))
         else:
             raise OperationError("Invalid filter type")
     elif isinstance(spec, list):
-        rep = new_ele("filter", type="subtree")
+        rep = new_ele_ns("filter", ns, type="subtree")
         for cri in spec:
             rep.append(to_ele(cri))
     else:
 
         rep = validated_element(spec, ("filter", qualify("filter"),
-                                       qualify("filter", ns=NETCONF_NOTIFICATION_NS)))
+                                       qualify("filter", ns=NETCONF_NOTIFICATION_NS),
+                                       qualify("filter", ns=ns)))
         # results in XMLError: line 105 ncclient/xml_.py - commented by earies - 5/10/13
         #rep = validated_element(spec, ("filter", qualify("filter")),
         #                                attrs=("type",))
