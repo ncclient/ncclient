@@ -6,6 +6,7 @@ except (ImportError, AttributeError):
     from mock import patch, MagicMock
 from ncclient import manager
 from ncclient.devices.junos import JunosDeviceHandler
+from ncclient.operations import TimeoutExpiredError
 import logging
 import socket
 
@@ -263,6 +264,58 @@ class TestManager(unittest.TestCase):
             self, mock_session, mock_hex, mock_trans, mock_socket):
         conn = self._mock_manager()
         self.assertEqual(conn.session_id, conn._session.id)
+
+    def test_manager_session_returns_underlying_session(self):
+        session = MagicMock()
+        conn = manager.Manager(session, None)
+        self.assertIs(conn.session(), session)
+
+    @patch('socket.socket')
+    @patch('paramiko.Transport')
+    @patch('ncclient.transport.ssh.hexlify')
+    @patch('ncclient.transport.ssh.Session._post_connect')
+    def test_manager_force_close_closes_session_without_rpc(
+            self, mock_session, mock_hex, mock_trans, mock_socket):
+        conn = self._mock_manager()
+        with patch('ncclient.operations.rpc.RPC._request') as mock_request:
+            conn.force_close()
+            # A second teardown must be a safe no-op.
+            conn.force_close()
+        self.assertFalse(conn.connected)
+        mock_request.assert_not_called()
+
+    def test_manager_force_close_propagates_close_error(self):
+        session = MagicMock()
+        session.close.side_effect = OSError("close failed")
+        conn = manager.Manager(session, None)
+        self.assertRaises(OSError, conn.force_close)
+
+    @patch('socket.socket')
+    @patch('paramiko.Transport')
+    @patch('ncclient.transport.ssh.hexlify')
+    @patch('ncclient.transport.ssh.Session._post_connect')
+    def test_manager_exit_skips_close_session_when_disconnected(
+            self, mock_session, mock_hex, mock_trans, mock_socket):
+        conn = self._mock_manager()
+        with patch('ncclient.operations.rpc.RPC._request') as mock_request:
+            with conn:
+                conn.force_close()
+        self.assertFalse(conn.connected)
+        mock_request.assert_not_called()
+
+    @patch('socket.socket')
+    @patch('paramiko.Transport')
+    @patch('ncclient.transport.ssh.hexlify')
+    @patch('ncclient.transport.ssh.Session._post_connect')
+    def test_manager_exit_force_closes_when_close_session_raises(
+            self, mock_session, mock_hex, mock_trans, mock_socket):
+        conn = self._mock_manager()
+        with patch('ncclient.operations.rpc.RPC._request',
+                   side_effect=TimeoutExpiredError('timed out')):
+            with self.assertRaises(TimeoutExpiredError):
+                with conn:
+                    pass
+        self.assertFalse(conn.connected)
 
     @patch('socket.socket')
     @patch('paramiko.Transport')

@@ -304,7 +304,20 @@ class Manager:
         return self
 
     def __exit__(self, *args):
-        self.close_session()
+        # When the session is already torn down, e.g. by force_close()
+        # in the with block or by a transport error, skip the RPC:
+        # send() would only raise TransportError, and the transport is
+        # already down.
+        if not self.connected:
+            return False
+        try:
+            self.close_session()
+        except Exception:
+            # The graceful close failed, e.g. the reply timed out on a
+            # half-open session. Drop the transport on the way out,
+            # then let the error surface.
+            self.force_close()
+            raise
         return False
 
     def __set_timeout(self, timeout):
@@ -346,7 +359,34 @@ class Manager:
         return self._session.scp()
 
     def session(self):
-        raise NotImplementedError
+        """Return the underlying :class:`~ncclient.transport.Session`
+        object. The concrete type depends on the transport used to
+        connect, e.g. :class:`~ncclient.transport.SSHSession` or
+        :class:`~ncclient.transport.TLSSession`.
+
+        For tearing the transport down without the ``<close-session>``
+        RPC see :meth:`force_close`; for graceful termination of a
+        healthy session prefer ``close_session()``.
+        """
+        return self._session
+
+    def force_close(self):
+        """Tear down the transport without sending the ``<close-session>``
+        RPC.
+
+        What this guarantees is that no RPC is sent and the reply
+        timeout never blocks the caller, unlike ``close_session()``,
+        which waits for the reply before closing the transport. The
+        wait that remains is whatever the underlying session
+        ``close()`` waits for: ``SSHSession.close()`` and
+        ``LibSSHSession.close()`` join the session thread, while the
+        TLS and Unix socket transports return without joining it.
+
+        ``close_session()`` is the graceful path for a live session;
+        ``force_close()`` is the last resort for a suspect one, e.g.
+        one that no longer passes its health checks.
+        """
+        self._session.close()
 
     def __getattr__(self, method):
         if method in self._vendor_operations:

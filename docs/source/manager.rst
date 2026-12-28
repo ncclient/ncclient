@@ -80,6 +80,9 @@ Presence of capabilities is verified to the extent possible, and you can expect 
 
        `close_session` is mapped to :class:`~ncclient.operations.CloseSession`
 
+       For a last-resort teardown of a suspect session without sending
+       the RPC, see :meth:`~ncclient.manager.Manager.force_close`.
+
     .. method:: kill_session(session_id)
 
        `kill_session` is mapped to :class:`~ncclient.operations.KillSession`
@@ -115,6 +118,10 @@ Presence of capabilities is verified to the extent possible, and you can expect 
     .. automethod:: locked(target)
 
     .. automethod:: take_notification(block=True, timeout=None)
+
+    .. automethod:: session()
+
+    .. automethod:: force_close()
 
     .. autoattribute:: async_mode
 
