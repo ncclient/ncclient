@@ -1,0 +1,23 @@
+.github/workflows/release.yaml
+  s_a3de1311d496c0::t_183c715ca5a144 17
+.github/workflows/release-test.yaml
+  s_a3de1311d496c0::t_183c715ca5a144 17
+.github/workflows/check.yaml
+  s_a3de1311d496c0::t_183c715ca5a144 16,41,75,110
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c8e267a7668e2c20beb130bd328030aad007222b",
+  "prompts": {},
+  "sessions": {
+    "s_a3de1311d496c0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e7f462d0-83ca-4299-bd38-d650a9ca0d3e",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Einar Nilsen-Nygaard <einarnn@gmail.com>"
+    }
+  }
+}
