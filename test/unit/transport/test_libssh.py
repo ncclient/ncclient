@@ -8,17 +8,22 @@ The unit tests run without ssh-python installed: the transport module is
 imported against minimal stand-ins for the ``ssh`` package. The end-to-end
 regression test needs the real ssh-python and is skipped otherwise.
 """
+import base64
 import importlib
 import importlib.util
 import os
+import shutil
 import socket
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import types
 import unittest
 from unittest import mock
+
+import paramiko
 
 from ncclient.devices.default import DefaultDeviceHandler
 import ncclient.transport
@@ -281,6 +286,103 @@ class TestLibSSHSessionConnect(unittest.TestCase):
         self.assertIs(wrapped.__cause__, error)
 
 
+def _known_hosts_home(test, lines):
+    """Point ~/.ssh/known_hosts at a temp file holding *lines* (None: no file)."""
+    home = tempfile.mkdtemp()
+    test.addCleanup(shutil.rmtree, home, ignore_errors=True)
+    if lines is not None:
+        os.makedirs(os.path.join(home, ".ssh"))
+        with open(os.path.join(home, ".ssh", "known_hosts"), "w") as f:
+            f.write("".join(line + "\n" for line in lines))
+    expanduser = os.path.expanduser
+    patcher = mock.patch.object(
+        os.path, "expanduser",
+        side_effect=lambda p: os.path.join(home, p[2:]) if p.startswith("~/") else expanduser(p))
+    patcher.start()
+    test.addCleanup(patcher.stop)
+
+
+def _known_hosts_line(host, key):
+    return "%s %s %s" % (host, key.get_name(), key.get_base64())
+
+
+class TestLibSSHHostKeyVerification(unittest.TestCase):
+    """#686: known_hosts verification must only accept the server's actual key.
+
+    ssh-python's is_server_known() also returns True when known_hosts holds a
+    different key, or a key of a different type, for the host. The fake libssh
+    session returns True throughout, so these tests show that the outcome
+    depends only on the key actually presented.
+    """
+
+    # Any ed25519 public key: stored for the host while the server presents RSA.
+    OTHER_TYPE_KEY_LINE = "[127.0.0.1]:830 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMc/9uzLY7YHLKP7auAW+qScq9NgA/z7TALYebMelBt/"
+
+    @classmethod
+    def setUpClass(cls):
+        cls.server_key = paramiko.RSAKey.generate(1024)
+        cls.other_key = paramiko.RSAKey.generate(1024)
+
+    def _connect(self, unknown_host_cb):
+        sock, peer = socket.socketpair()
+        self.addCleanup(sock.close)
+        self.addCleanup(peer.close)
+        session = libssh.LibSSHSession(DefaultDeviceHandler())
+        with mock.patch.object(libssh, "LSession") as mock_session_cls:
+            lsession = mock_session_cls.return_value
+            lsession.is_server_known.return_value = True
+            lsession.get_server_publickey.return_value.export_pubkey_base64.return_value = (
+                self.server_key.get_base64().encode())
+            # No credentials and no agent: getting as far as authentication
+            # (AuthenticationError) means the host key was accepted.
+            session.connect(host="127.0.0.1", username="user", sock=sock,
+                            allow_agent=False, unknown_host_cb=unknown_host_cb)
+
+    def assertRejected(self):
+        cb = mock.Mock(return_value=False)
+        with self.assertRaises(libssh.SSHUnknownHostError):
+            self._connect(cb)
+        cb.assert_called_once()
+        self.assertEqual(cb.call_args[0][0], "127.0.0.1")
+
+    def assertAccepted(self):
+        cb = mock.Mock(return_value=False)
+        with self.assertRaises(libssh.AuthenticationError):
+            self._connect(cb)
+        cb.assert_not_called()
+
+    def test_missing_known_hosts_calls_unknown_host_cb(self):
+        _known_hosts_home(self, None)
+        self.assertRejected()
+
+    def test_host_not_in_known_hosts_calls_unknown_host_cb(self):
+        _known_hosts_home(self, [_known_hosts_line("192.0.2.1", self.server_key)])
+        self.assertRejected()
+
+    def test_changed_key_is_rejected(self):
+        _known_hosts_home(self, [_known_hosts_line("[127.0.0.1]:830", self.other_key)])
+        self.assertRejected()
+
+    def test_key_of_other_type_is_rejected(self):
+        _known_hosts_home(self, [self.OTHER_TYPE_KEY_LINE])
+        self.assertRejected()
+
+    def test_matching_key_with_port_is_accepted(self):
+        _known_hosts_home(self, [_known_hosts_line("[127.0.0.1]:830", self.server_key)])
+        self.assertAccepted()
+
+    def test_matching_key_bare_host_is_accepted(self):
+        _known_hosts_home(self, [_known_hosts_line("127.0.0.1", self.server_key)])
+        self.assertAccepted()
+
+    def test_unknown_host_cb_can_accept(self):
+        _known_hosts_home(self, None)
+        cb = mock.Mock(return_value=True)
+        with self.assertRaises(libssh.AuthenticationError):
+            self._connect(cb)
+        cb.assert_called_once()
+
+
 @unittest.skipUnless(HAVE_SSH_PYTHON, "requires ssh-python")
 class TestLibSSHLargePayload(unittest.TestCase):
     """Regression test for #666: >2 MB edit-config over libssh hung or corrupted the stream.
@@ -323,6 +425,60 @@ class TestLibSSHLargePayload(unittest.TestCase):
         self.assertNotIn("error", result, result.get("error"))
         self.assertTrue(result["ok"])
         self.assertTrue(result["closed"])
+
+
+
+@unittest.skipUnless(HAVE_SSH_PYTHON, "requires ssh-python")
+class TestLibSSHHostKeyVerificationEndToEnd(unittest.TestCase):
+    """#686 against a real server: a changed or unknown host key must be refused."""
+
+    DEADLINE = 60
+
+    def _connect(self, known_hosts):
+        """Connect with hostkey_verify=True; *known_hosts* maps the server key to lines."""
+        from ncclient import manager
+
+        server_script = os.path.join(os.path.dirname(__file__), "libssh_netconf_server.py")
+        server = subprocess.Popen([sys.executable, server_script], stdout=subprocess.PIPE)
+        self.addCleanup(server.stdout.close)
+        self.addCleanup(server.wait, 10)
+        self.addCleanup(server.kill)
+        port = int(server.stdout.readline())
+        server_key = paramiko.RSAKey(data=base64.b64decode(server.stdout.readline()))
+        _known_hosts_home(self, known_hosts(port, server_key))
+
+        result = {}
+
+        def client():
+            try:
+                with manager.connect(host="127.0.0.1", port=port, username="user",
+                                     password="password", hostkey_verify=True,
+                                     allow_agent=False, use_libssh=True) as m:
+                    result["ok"] = m.discard_changes().ok
+            except Exception as e:  # inspected by the caller
+                result["error"] = e
+
+        worker = threading.Thread(target=client, daemon=True)
+        worker.start()
+        worker.join(self.DEADLINE)
+        self.assertFalse(worker.is_alive(), "libssh client hung")
+        return result
+
+    def test_missing_known_hosts_is_refused(self):
+        result = self._connect(lambda port, key: None)
+        self.assertIsInstance(result.get("error"), libssh.SSHUnknownHostError, result)
+
+    def test_changed_key_is_refused(self):
+        other = paramiko.RSAKey.generate(1024)
+        result = self._connect(
+            lambda port, key: [_known_hosts_line("[127.0.0.1]:%d" % port, other)])
+        self.assertIsInstance(result.get("error"), libssh.SSHUnknownHostError, result)
+
+    def test_known_key_connects(self):
+        result = self._connect(
+            lambda port, key: [_known_hosts_line("[127.0.0.1]:%d" % port, key)])
+        self.assertNotIn("error", result, result.get("error"))
+        self.assertTrue(result["ok"])
 
 
 if __name__ == "__main__":
