@@ -101,6 +101,7 @@ class SSHSession(Session):
         self._host = None
         self._host_keys = paramiko.HostKeys()
         self._transport = None
+        self._owns_transport = True
         self._connected = False
         self._channel = None
         self._channel_id = None
@@ -148,8 +149,18 @@ class SSHSession(Session):
 
     def close(self):
         self._closing.set()
-        if self._transport is not None and self._transport.is_active():
-            self._transport.close()
+        if self._owns_transport:
+            if self._transport is not None and self._transport.is_active():
+                self._transport.close()
+        elif self._channel:
+            # The transport belongs to the caller (see *channel* in connect());
+            # only close our channel, which also ends the session thread.
+            try:
+                self._channel.close()
+            except EOFError:
+                # The peer already dropped the transport. paramiko has marked
+                # the channel closed before failing to send CHANNEL_CLOSE.
+                pass
 
         # Wait for the transport thread to close.
         while self.is_alive() and (self is not threading.current_thread()):
@@ -183,7 +194,8 @@ class SSHSession(Session):
             banner_timeout      = None,
             auth_timeout        = None,
             auth_handler        = None,
-            disabled_algorithms = None):
+            disabled_algorithms = None,
+            channel             = None):
 
         """Connect via SSH and initialize the NETCONF session. First attempts the publickey authentication method and then password authentication.
 
@@ -230,7 +242,24 @@ class SSHSession(Session):
         *auth_timeout* is an optional timeout (in seconds) for the SSH authentication phase. When unset, paramiko's default is used. Raise this for devices with slow authentication backends.
 
         *disabled_algorithms* is an optional dictionary passed to paramiko's `Transport` to disable specific algorithms, e.g. `{'pubkeys': ['rsa-sha2-512', 'rsa-sha2-256']}` for older devices whose SSH servers do not support RSA SHA-2 public key authentication. Keys are paramiko algorithm categories (e.g. `ciphers`, `macs`, `keys`, `kex`, `pubkeys`). When unset, paramiko's defaults are used. Note that this can only disable algorithms, not add them: paramiko 5.0 and later removed the legacy SHA-1 `ssh-rsa` signature algorithm entirely, so devices that only accept `ssh-rsa` for RSA public key authentication require `paramiko<5`.
+
+        *channel* is an optional, already open `paramiko.Channel` on which the caller has already invoked the NETCONF subsystem, over a transport the caller has already connected and authenticated. ncclient then skips its own socket, host key verification, authentication and subsystem setup, and starts the NETCONF hello exchange on this channel. All other arguments except *host* and *timeout* are ignored. ncclient takes ownership of the channel and closes it when the session closes, but the transport remains the caller's: ncclient never closes it.
         """
+        if channel is not None:
+            if channel.closed or not channel.get_transport().is_active():
+                raise SSHError("Supplied channel is closed or its transport is not active")
+            self._host = host
+            self._transport = channel.get_transport()
+            self._owns_transport = False
+            self._channel = channel
+            self._channel_id = channel.get_id()
+            self._channel_name = channel.get_name()
+            self._connected = True
+            self._closing.clear()
+            self._post_connect(timeout)
+            self.parser = self._device_handler.get_xml_parser(self)
+            return
+
         if not (host or sock_fd or sock):
             raise SSHError("Missing host, socket or socket fd")
 
@@ -542,6 +571,12 @@ class SSHSession(Session):
 
     def _transport_read(self):
         return self._channel.recv(BUF_SIZE)
+
+    def _transport_read_ready(self):
+        # Channel.close() closes the pipe fd the selector waits on, so select()
+        # may never fire again. recv() on a closed channel drains any buffered
+        # data, then returns b"", which ends the session loop.
+        return self._channel.closed
 
     def _transport_write(self, data):
         return self._channel.send(data)
