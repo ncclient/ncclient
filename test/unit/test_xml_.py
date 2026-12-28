@@ -79,6 +79,22 @@ class Test_NCElement(unittest.TestCase):
             result.xpath("//package-information[name=$pkg]/name", {}, pkg="junos")[0].text,
             "junos")
 
+    def test_xpath_namespaces_are_local_to_each_call(self):
+        with open(file_path, 'r') as f:
+            reply = f.read()
+        transform = manager.make_device_handler({'name': 'junos'}).transform_reply()
+        first = NCElement(reply, transform)
+        second = NCElement(reply, transform)
+        query = "//host-name[rx:test(., '^R1$')]"
+        namespaces = {'rx': XPATH_NAMESPACES['re'], 're': 'urn:example'}
+
+        self.assertEqual(first.xpath(query, namespaces)[0].text, 'R1')
+        for element in (first, second):
+            with self.assertRaises(etree.XPathEvalError):
+                element.xpath(query)
+            self.assertEqual(
+                element.xpath("//host-name[re:test(., '^R1$')]")[0].text, 'R1')
+
 
 class TestXML(unittest.TestCase):
 
