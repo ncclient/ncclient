@@ -1,0 +1,28 @@
+ncclient/transport/libssh.py
+  s_a3de1311d496c0::t_0b57c3b3e8b3cf 12-13,188,193-203
+  s_a3de1311d496c0::t_3a6cecf34e4828 189-192
+test/unit/transport/test_libssh.py
+  s_a3de1311d496c0::t_a6c3b83358b5be 19,26-27,289-291,293-311,316-317,321-363,368-385,430-442,444-446,448-481
+  s_a3de1311d496c0::t_528df24e60607d 482-483
+  s_a3de1311d496c0::t_156fa7f25dd0b6 312-315,318-320,364-367,443
+  s_a3de1311d496c0::t_f12b93589b3ad1 11,15,292,447
+test/unit/transport/libssh_netconf_server.py
+  s_a3de1311d496c0::t_a6c3b83358b5be 87
+  s_a3de1311d496c0::t_3a6cecf34e4828 3-5
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7579ac627be98da8ad35d7f77e2412b3941a71ae",
+  "prompts": {},
+  "sessions": {
+    "s_a3de1311d496c0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e7f462d0-83ca-4299-bd38-d650a9ca0d3e",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Einar Nilsen-Nygaard <einarnn@gmail.com>"
+    }
+  }
+}
