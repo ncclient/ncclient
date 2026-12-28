@@ -102,3 +102,29 @@ class TestUtils(unittest.TestCase):
         filter = ("text", criteria)
         self.assertRaises(OperationError,
             build_filter, filter, capcheck="cap")
+
+    def test_build_filter_custom_ns_xpath(self):
+        reply = build_filter(("xpath", "/events"), ns=NETCONF_NOTIFICATION_NS)
+        self.assertEqual(reply.tag, qualify("filter", NETCONF_NOTIFICATION_NS))
+        self.assertEqual(reply.attrib["type"], "xpath")
+        self.assertEqual(reply.attrib["select"], "/events")
+
+    def test_build_filter_custom_ns_xpath_nsmap(self):
+        nsmap = {"o-ran-sync": "urn:o-ran:sync:1.0"}
+        reply = build_filter(("xpath", (nsmap, "/o-ran-sync:*")), ns=NETCONF_NOTIFICATION_NS)
+        self.assertEqual(reply.tag, qualify("filter", NETCONF_NOTIFICATION_NS))
+        self.assertEqual(reply.attrib["type"], "xpath")
+        self.assertEqual(reply.attrib["select"], "/o-ran-sync:*")
+        self.assertEqual(reply.nsmap["o-ran-sync"], "urn:o-ran:sync:1.0")
+
+    def test_build_filter_custom_ns_subtree(self):
+        reply = build_filter(("subtree", "<event/>"), ns=NETCONF_NOTIFICATION_NS)
+        self.assertEqual(reply.tag, qualify("filter", NETCONF_NOTIFICATION_NS))
+        self.assertEqual(reply.attrib["type"], "subtree")
+        self.assertEqual(reply[0].tag, "event")
+
+    def test_build_filter_custom_ns_list(self):
+        reply = build_filter(["<a/>", "<b/>"], ns=NETCONF_NOTIFICATION_NS)
+        self.assertEqual(reply.tag, qualify("filter", NETCONF_NOTIFICATION_NS))
+        self.assertEqual(reply.attrib["type"], "subtree")
+        self.assertEqual([child.tag for child in reply], ["a", "b"])

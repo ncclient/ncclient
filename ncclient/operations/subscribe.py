@@ -49,7 +49,7 @@ class CreateSubscription(RPC):
         """
         node = new_ele_ns("create-subscription", NETCONF_NOTIFICATION_NS)
         if filter is not None:
-            node.append(util.build_filter(filter))
+            node.append(util.build_filter(filter, ns=NETCONF_NOTIFICATION_NS))
         if stream_name is not None:
             sub_ele_ns(node, "stream", NETCONF_NOTIFICATION_NS).text = stream_name
 
