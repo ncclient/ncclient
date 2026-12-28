@@ -9,6 +9,8 @@ import threading
 from io import BytesIO as StringIO
 from typing import Any, Callable
 
+import paramiko
+
 from ncclient.capabilities import Capabilities
 from ncclient.logging_ import SessionLoggerAdapter
 from ncclient.transport.errors import AuthenticationError, SSHError, SSHUnknownHostError
@@ -183,9 +185,22 @@ class LibSSHSession(Session):
                 if server_pubkey_base64 == hostkey_b64:
                     is_known_host = True
             else:
-                # check known hosts file
-                if self._session.is_server_known():
-                    is_known_host = True
+                # Check the known hosts file. ssh-python's is_server_known()
+                # reduces libssh's result to a bool that is also True when
+                # known_hosts holds a different key, or a key of a different
+                # type, for the host (#686). Match the presented key here
+                # instead, as the paramiko transport does.
+                host_keys = paramiko.HostKeys()
+                try:
+                    host_keys.load(os.path.expanduser("~/.ssh/known_hosts"))
+                except IOError:
+                    pass
+                server_key = base64.b64decode(server_pubkey_base64)
+                is_known_host = any(
+                    known_key.asbytes() == server_key
+                    for lookup in (host, f"[{host}]:{port}")
+                    for known_key in (host_keys.lookup(lookup) or {}).values()
+                )
 
             def openssh_fingerprint_md5(base64_key: str) -> str:
                 """

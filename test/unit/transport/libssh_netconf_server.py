@@ -1,8 +1,8 @@
 """Minimal NETCONF-over-SSH server (paramiko), serving one connection.
 
-Prints the listening port on stdout, then serves a single client: sends <hello>
-(base:1.0, base:1.1, :candidate), reads the client <hello>, then answers every
-1.1-framed <rpc> with <ok/>. After replying to <close-session/> it sends EOF and
+Prints the listening port, then its base64 host key, on stdout, then serves a
+single client: sends <hello> (base:1.0, base:1.1, :candidate), reads the client
+<hello>, then answers every 1.1-framed <rpc> with <ok/>. After replying to <close-session/> it sends EOF and
 closes the channel. Uses paramiko's default 2 MB channel window, like OpenSSH.
 """
 import re
@@ -84,6 +84,7 @@ def main():
     listener.bind(("127.0.0.1", 0))
     listener.listen(1)
     print(listener.getsockname()[1], flush=True)
+    print(host_key.get_base64(), flush=True)
     listener.settimeout(60)
     conn, _ = listener.accept()
     transport = paramiko.Transport(conn)
