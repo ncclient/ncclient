@@ -1,0 +1,32 @@
+test/unit/test_public_api.py
+  s_a3de1311d496c0::t_4ea953f86d2773 177-185
+ncclient/__init__.py
+  s_a3de1311d496c0::t_980d1a71a67eee 17,27-31
+  s_a3de1311d496c0::t_865d141336b784 32
+ncclient/transport/session.py
+  s_a3de1311d496c0::t_079d2e8822f260 102-105
+test/unit/transport/test_session.py
+  s_a3de1311d496c0::t_4ea953f86d2773 132-147
+ncclient/transport/ssh.py
+  s_a3de1311d496c0::t_079d2e8822f260 99-101,169-175
+test/unit/transport/test_ssh.py
+  s_a3de1311d496c0::t_4ea953f86d2773 291-301
+PREPARE_FOR_1_0_0.md
+  s_a3de1311d496c0::t_61ec256d06b4e3 76,79,81
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "207c7eefdee2a44adbd3ddb8b723dcc6ad336cc3",
+  "prompts": {},
+  "sessions": {
+    "s_a3de1311d496c0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e7f462d0-83ca-4299-bd38-d650a9ca0d3e",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Einar Nilsen-Nygaard <einarnn@gmail.com>"
+    }
+  }
+}
