@@ -11,6 +11,7 @@ from typing import Any, Callable
 
 import paramiko
 
+from ncclient._deprecation import positional_limit
 from ncclient.capabilities import Capabilities
 from ncclient.logging_ import SessionLoggerAdapter
 from ncclient.transport.errors import AuthenticationError, SSHError, SSHUnknownHostError
@@ -47,6 +48,10 @@ def default_unknown_host_cb(host: str, fingerprint: str) -> bool:
 class LibSSHSession(Session):
     """NETCONF session over libssh (ssh-python).
 
+    **Provisional:** the libssh transport (this class, ``use_libssh=True`` and
+    :func:`ncclient.manager.connect_libssh`) is not covered by ncclient's API
+    stability guarantees and may change in any release.
+
     A libssh session must only be used by one thread at a time. Once the
     NETCONF session is established, the session thread (:meth:`run`) is the
     sole user of the libssh session and channel: it reads, writes and, on
@@ -80,6 +85,7 @@ class LibSSHSession(Session):
         self.parser = DefaultXMLParser(self)
         self.logger = SessionLoggerAdapter(logger, {"session": self})
 
+    @positional_limit(2)
     def connect(
         self,
         host: str,
@@ -101,6 +107,9 @@ class LibSSHSession(Session):
     ):
         """
         Connect to the SSH server and establish a NETCONF session.
+
+        Arguments after *host* and *port* should be passed by keyword. Passing
+        them positionally is deprecated and will raise `TypeError` in ncclient 1.0.
 
         Note: Some arguments are not implemented due to limitations in the underlying libssh library
         in comparison to original paramiko library. These arguments are ignored.

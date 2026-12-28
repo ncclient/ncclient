@@ -17,7 +17,7 @@
 import sys
 from importlib.metadata import metadata, PackageNotFoundError
 
-from ncclient.transport.session import Session, SessionListener, NetconfBase
+from ncclient.transport.session import Session, SessionListener, HelloHandler, NetconfBase
 from ncclient.transport.errors import *
 
 
@@ -44,16 +44,23 @@ def __getattr__(name):
 __all__ = [
     'Session',
     'SessionListener',
+    'HelloHandler',
     'TransportError',
+    'SessionError',
     'AuthenticationError',
+    'TransportPermissionError',
     'SessionCloseError',
     'NetconfBase',
+    'NetconfFramingError',
     'SSHError',
     'SSHUnknownHostError',
+    'TLSError',
+    'UnixSocketError',
     'SSHSession',
     'TLSSession',
-    'UnixSocketSession',
 ]
+# UnixSocketSession is only listed where it can be imported (not on Windows),
+# so that ``from ncclient.transport import *`` works everywhere.
 
 #
 # Windows does not support Unix domain sockets; assume all other platforms do

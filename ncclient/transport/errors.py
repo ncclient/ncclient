@@ -24,8 +24,16 @@ class SessionError(NCClientError):
 class AuthenticationError(TransportError):
     pass
 
-class PermissionError(TransportError):
+class TransportPermissionError(TransportError):
+    "Raised when the NETCONF server refuses the session, e.g. for a restricted user."
     pass
+
+
+# Deprecated alias, to be removed in 1.0: it shadows Python's builtin
+# PermissionError under ``import *``. It stays a plain module attribute (no
+# runtime warning) so that ``from ncclient.transport.errors import *`` keeps
+# exporting it until then. Catch TransportPermissionError instead.
+PermissionError = TransportPermissionError
 
 class SessionCloseError(TransportError):
 

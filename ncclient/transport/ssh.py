@@ -28,6 +28,7 @@ try:
 except ImportError:
     import selectors2 as selectors
 
+from ncclient._deprecation import positional_limit
 from ncclient.capabilities import Capabilities
 from ncclient.logging_ import SessionLoggerAdapter
 
@@ -172,6 +173,7 @@ class SSHSession(Session):
         self._connected = False
 
     # REMEMBER to update transport.rst if sig. changes, since it is hardcoded there
+    @positional_limit(2)
     def connect(
             self,
             host,
@@ -200,6 +202,8 @@ class SSHSession(Session):
         """Connect via SSH and initialize the NETCONF session. First attempts the publickey authentication method and then password authentication.
 
         To disable attempting publickey authentication altogether, call with *allow_agent* and *look_for_keys* as `False`.
+
+        Arguments after *host* and *port* should be passed by keyword. Passing them positionally is deprecated and will raise `TypeError` in ncclient 1.0.
 
         *host* is the hostname or IP address to connect to
 

@@ -160,7 +160,11 @@ def connect_ssh(*args, **kwds):
     return Manager(session, device_handler, **manager_params)
 
 def connect_libssh(*args, **kwargs):
-    """Initialize a :class:`Manager` over the LibSSH transport."""
+    """Initialize a :class:`Manager` over the LibSSH transport.
+
+    **Provisional:** the libssh transport is not covered by ncclient's API
+    stability guarantees and may change in any release.
+    """
     if not hasattr(transport, 'libssh'):
         raise ValueError("LibSSH transport is not available, install 'ssh-python' package.")
 
