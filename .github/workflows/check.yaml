@@ -13,7 +13,7 @@ jobs:
       matrix:
         python-version: ['3.8.18', '3.9.20', '3.10.15', '3.11.10', '3.12.9', '3.13.2']
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           submodules: 'recursive'
 
@@ -38,7 +38,7 @@ jobs:
       matrix:
         python-version: ['3.12.9']
     steps:
-      - uses: actions/checkout@f43a0e5ff2bd294095638e18286ca9a3d1956744 # v3
+      - uses: actions/checkout@v7
         with:
           submodules: 'recursive'
 
@@ -72,7 +72,7 @@ jobs:
       matrix:
         python-version: ['3.11.9', '3.12.9', '3.13.2']
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           submodules: 'recursive'
 
@@ -107,7 +107,7 @@ jobs:
   build_distributions:
     runs-on: ubuntu-22.04
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           submodules: 'recursive'
 
