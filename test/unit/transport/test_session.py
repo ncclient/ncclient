@@ -129,6 +129,22 @@ class TestSession(unittest.TestCase):
             log_args[0].find("server_capabilities="), -1)
         self.assertEqual(log_args[2], [':candidate'])
 
+    @patch('ncclient.transport.session.Thread.start')
+    @patch('ncclient.transport.session.Event')
+    def test_post_connect_hello_wait_is_bounded(self, mock_event, mock_start):
+        # connect(timeout=None) is passed straight through; waiting for the
+        # server's <hello> must still be bounded.
+        for timeout, expected in ((None, 60), (5, 5)):
+            with self.subTest(timeout=timeout):
+                mock_event.reset_mock()
+                mock_event.return_value.is_set.return_value = False
+                obj = Session([':candidate'])
+                obj._device_handler = JunosDeviceHandler({'name': 'junos'})
+                with patch.object(obj, 'send'):
+                    with self.assertRaises(SessionError):
+                        obj._post_connect(timeout)
+                mock_event.return_value.wait.assert_called_once_with(expected)
+
     @patch('ncclient.logging_.SessionLoggerAdapter.info')
     @patch('ncclient.transport.session.Thread.start')
     @patch('ncclient.transport.session.Event')

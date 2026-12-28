@@ -14,6 +14,7 @@
 
 __version__ = (0,6,12)
 
+import logging
 import sys
 
 if sys.version_info < (3, 5):
@@ -22,6 +23,12 @@ if sys.version_info < (3, 5):
 class NCClientError(Exception):
     "Base type for all NCClient errors"
     pass
+
+# Library logging practice: without a handler, Python's last-resort handler
+# prints WARNING and above (paramiko's included, routed through
+# ncclient.transport.ssh) to stderr in applications that haven't configured
+# logging (#561). Applications that configure logging are unaffected.
+logging.getLogger(__name__).addHandler(logging.NullHandler())
 
 from . import _version
 __version__ = _version.get_versions()['version']

@@ -135,6 +135,8 @@ Presence of capabilities is verified to the extent possible, and you can expect 
 
     .. autoattribute:: session_id
 
+    .. autoattribute:: device_handler
+
     .. autoattribute:: connected
 
     .. autoattribute:: huge_tree

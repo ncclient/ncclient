@@ -46,38 +46,39 @@ Work through the phases in order. Items marked **DECISION** need a maintainer ca
 
 ### 1.1 Land the groundwork
 
-- [ ] Review and merge `feat/public-api-0.9`.
+- [x] Review and merge `feat/public-api-0.9` (#693).
 - [ ] Watch its CI on Windows in particular (the `transport.__all__` fix has only been tested on macOS).
 
 ### 1.2 Additive API (no compatibility impact)
 
-- [ ] Add a read-only `Manager.device_handler` property. PyEZ reaches into `_conn._device_handler.transform_reply`.
-- [ ] Add `Manager.device_handler` and `Manager.session()` to the snapshot test.
+- [x] Add a read-only `Manager.device_handler` property. PyEZ reaches into `_conn._device_handler.transform_reply`.
+- [x] Add `Manager.device_handler` and `Manager.session()` to the snapshot test.
 - [ ] Ask downstream projects to move off private attributes:
   - PyEZ: `_conn._session` → `Manager.session()` (0.8.0), `_conn._device_handler` → `Manager.device_handler`;
   - Ansible `netcommon`: `manager._timeout` → `Manager.timeout`.
 
 ### 1.3 Deprecations (warn in 0.9, remove in 1.0)
 
-- [ ] `Manager.scp()`: emit `DeprecationWarning`. It forwards to `Session.scp()`, which only raises
+- [x] `Manager.scp()`: emit `DeprecationWarning`. It forwards to `Session.scp()`, which only raises
       `NotImplementedError`, so nobody can be using it successfully.
-- [ ] `CsrDeviceHandler` / `device_params={'name': 'csr'}`: already warns since 0.7.x; mention the 1.0 removal in
+- [x] `CsrDeviceHandler` / `device_params={'name': 'csr'}`: already warns since 0.7.x; mention the 1.0 removal in
       the warning text and the release notes.
-- [ ] `ncclient.transport.errors.PermissionError`: no runtime warning is possible without breaking
+- [x] `ncclient.transport.errors.PermissionError`: no runtime warning is possible without breaking
       `import *` (see `PUBLIC_API_DRAFT.md` §2.4), so deprecate it in the docs and release notes.
-- [ ] Positional `connect()` arguments: done; list it in the release notes.
+      Docs done (`transport.rst`); the release note is tracked in 1.10.
+- [x] Positional `connect()` arguments: done; the release note is tracked in 1.10.
 
 ### 1.4 Behaviour fixes
 
 These change observable behaviour, so each needs a release note. All three fix hangs or noise that nobody can be
 relying on deliberately.
 
-- [ ] **Unbounded hello wait.** `SSHSession.connect(timeout=None)` passes `None` to `_post_connect()`, so
+- [x] **Unbounded hello wait.** `SSHSession.connect(timeout=None)` passes `None` to `_post_connect()`, so
       `init_event.wait(None)` (`transport/session.py:119`) blocks for ever if the server authenticates but never
       sends `<hello>`. Fall back to 60 s when `timeout is None`. Regression from the #550 fix.
-- [ ] **Unbounded close join.** `SSHSession.close()` loops `while is_alive(): join(10)` (`transport/ssh.py:167`),
+- [x] **Unbounded close join.** `SSHSession.close()` loops `while is_alive(): join(10)` (`transport/ssh.py:167`),
       so #394's hang is still possible. Bound the total wait and log if the thread is still alive.
-- [ ] **#561:** add `logging.getLogger('ncclient').addHandler(logging.NullHandler())` in `ncclient/__init__.py`,
+- [x] **#561:** add `logging.getLogger('ncclient').addHandler(logging.NullHandler())` in `ncclient/__init__.py`,
       so apps without logging configured stop getting paramiko errors on stderr.
 
 ### 1.5 Small bug fixes

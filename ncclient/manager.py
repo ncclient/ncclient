@@ -19,6 +19,7 @@ It exposes all core functionality.
 """
 
 from ncclient import operations
+from ncclient._deprecation import warn_deprecated
 from ncclient import transport
 import socket
 import logging
@@ -360,6 +361,10 @@ class Manager:
         return operations.LockContext(self._session, self._device_handler, target)
 
     def scp(self):
+        """Deprecated: never implemented, it always raises
+        :exc:`NotImplementedError`. Will be removed in ncclient 1.0."""
+        warn_deprecated("Manager.scp() is deprecated and will be removed in ncclient 1.0; "
+                        "it was never implemented.")
         return self._session.scp()
 
     def session(self):
@@ -438,6 +443,12 @@ class Manager:
         """:class:`~ncclient.capabilities.Capabilities` object representing
         the server's capabilities."""
         return self._session._server_capabilities
+
+    @property
+    def device_handler(self):
+        """The device handler selected by ``device_params``, e.g.
+        :class:`~ncclient.devices.junos.JunosDeviceHandler`. Read-only."""
+        return self._device_handler
 
     @property
     def channel_id(self):
