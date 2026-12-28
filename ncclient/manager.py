@@ -440,6 +440,12 @@ class Manager:
         return self._session._server_capabilities
 
     @property
+    def device_handler(self):
+        """The device handler selected by ``device_params``, e.g.
+        :class:`~ncclient.devices.junos.JunosDeviceHandler`. Read-only."""
+        return self._device_handler
+
+    @property
     def channel_id(self):
         return self._session._channel_id
 

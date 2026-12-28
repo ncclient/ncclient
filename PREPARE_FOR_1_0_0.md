@@ -51,8 +51,8 @@ Work through the phases in order. Items marked **DECISION** need a maintainer ca
 
 ### 1.2 Additive API (no compatibility impact)
 
-- [ ] Add a read-only `Manager.device_handler` property. PyEZ reaches into `_conn._device_handler.transform_reply`.
-- [ ] Add `Manager.device_handler` and `Manager.session()` to the snapshot test.
+- [x] Add a read-only `Manager.device_handler` property. PyEZ reaches into `_conn._device_handler.transform_reply`.
+- [x] Add `Manager.device_handler` and `Manager.session()` to the snapshot test.
 - [ ] Ask downstream projects to move off private attributes:
   - PyEZ: `_conn._session` → `Manager.session()` (0.8.0), `_conn._device_handler` → `Manager.device_handler`;
   - Ansible `netcommon`: `manager._timeout` → `Manager.timeout`.

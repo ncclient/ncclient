@@ -88,7 +88,7 @@ MANAGER_ATTRIBUTES = {
     "execute", "locked", "take_notification", "session", "force_close", "scp",
     "timeout", "async_mode", "raise_mode", "huge_tree", "HUGE_TREE_DEFAULT",
     "client_capabilities", "server_capabilities", "session_id", "connected",
-    "channel_id", "channel_name", "__enter__", "__exit__",
+    "channel_id", "channel_name", "device_handler", "__enter__", "__exit__",
 }
 
 # Manager operation -> parameters of its request() method, in order.
@@ -180,6 +180,17 @@ class TestManagerSurface(unittest.TestCase):
         for name in MANAGER_ATTRIBUTES:
             with self.subTest(name=name):
                 self.assertTrue(hasattr(manager.Manager, name))
+
+    def test_session_and_device_handler(self):
+        # Public replacements for the private _session and _device_handler
+        # attributes that PyEZ reaches into.
+        session, handler = object(), manager.make_device_handler({"name": "junos"})
+        m = manager.Manager(session, handler)
+        self.assertIs(m.session(), session)
+        self.assertIs(m.device_handler, handler)
+        self.assertIsInstance(manager.Manager.device_handler, property)
+        with self.assertRaises(AttributeError):
+            m.device_handler = None
 
     def test_operations_and_signatures(self):
         self.assertEqual(set(manager.OPERATIONS), set(OPERATIONS))
