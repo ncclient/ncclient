@@ -24,9 +24,12 @@ class CloseSession(RPC):
 
     def request(self):
         "Request graceful termination of the NETCONF session, and also close the transport."
-        ret = self._request(new_ele("close-session"))
-        self.session.close()
-        return ret
+        try:
+            return self._request(new_ele("close-session"))
+        finally:
+            # Close the transport even if the server never answers, so its
+            # thread and socket aren't leaked.
+            self.session.close()
 
 
 class KillSession(RPC):
