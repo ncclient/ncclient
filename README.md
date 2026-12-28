@@ -15,13 +15,19 @@ by [Leonidas Poulopoulos (@leopoul)](http://ncclient.org) and Einar Nilsen-Nygaa
 
 ## Recent Highlights
 
-Release notes for versions after `0.6.11` are published on the [GitHub releases page](https://github.com/ncclient/ncclient/releases). The [`Changelog`](Changelog) file covers `0.6.11` and earlier only.
+> [!NOTE]
+> This table is no longer updated and ends at `0.7.1`. For later releases and all release notes, see the [list of releases on GitHub](https://github.com/ncclient/ncclient/releases).
 
 | Date | Release | Description |
 | :----: | :-----: | :---------- |
 | 03/15/26 | `0.7.1` | See [release page](https://github.com/ncclient/ncclient/releases/tag/v0.7.1) |
 | 08/25/25 | `0.7.0` | See [release page](https://github.com/ncclient/ncclient/releases/tag/v0.7.0) |
+| 03/02/25 | `0.6.19` | See [release page](https://github.com/ncclient/ncclient/releases/tag/v0.6.19) |
+| 03/01/25 | `0.6.18` | Pulled due to incorrect packaging |
+| 02/22/25 | `0.6.17` | See [release page](https://github.com/ncclient/ncclient/releases/tag/v0.6.17) |
+| 10/09/24 | `0.6.16` | See [release page](https://github.com/ncclient/ncclient/releases/tag/v0.6.16) |
 | 10/18/23 | `0.6.15` | See [release page](https://github.com/ncclient/ncclient/releases/tag/v0.6.15) |
+| 10/17/23 | `0.6.14` | Pulled; superseded by `0.6.15` |
 | 04/10/22 | `0.6.13` | See [release page](https://github.com/ncclient/ncclient/releases/tag/v0.6.13) |
 | 05/29/21 | `0.6.12` | See [release page](https://github.com/ncclient/ncclient/releases/tag/v0.6.12) |
 | 05/27/21 | `0.6.11` | See [release page](https://github.com/ncclient/ncclient/releases/tag/v0.6.11) |
