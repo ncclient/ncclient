@@ -46,7 +46,7 @@ Work through the phases in order. Items marked **DECISION** need a maintainer ca
 
 ### 1.1 Land the groundwork
 
-- [ ] Review and merge `feat/public-api-0.9`.
+- [x] Review and merge `feat/public-api-0.9` (#693).
 - [ ] Watch its CI on Windows in particular (the `transport.__all__` fix has only been tested on macOS).
 
 ### 1.2 Additive API (no compatibility impact)
