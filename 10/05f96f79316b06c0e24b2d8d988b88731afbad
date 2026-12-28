@@ -1,0 +1,45 @@
+ncclient/manager.py
+  s_a3de1311d496c0::t_f0cc0db17e12b7 163-167
+ncclient/transport/third_party/junos/ioproc.py
+  s_a3de1311d496c0::t_8624ff02adecd0 6,40,42,44
+ncclient/operations/__init__.py
+  s_a3de1311d496c0::t_84dfdb658e5263 20,52-59
+test/unit/test_public_api.py
+  s_a3de1311d496c0::t_42d606da3048da 1-261
+ncclient/transport/errors.py
+  s_a3de1311d496c0::t_8624ff02adecd0 27-28,31-36
+  s_a3de1311d496c0::t_2c2509a47e38c3 37
+ncclient/_deprecation.py
+  s_a3de1311d496c0::t_ab98eb4333fac4 1-38
+ncclient/transport/tls.py
+  s_a3de1311d496c0::t_19722d26f5e4c9 23,64
+  s_a3de1311d496c0::t_8dc36c9dad0292 71
+  s_a3de1311d496c0::t_b72a711ad9b2e5 72
+ncclient/transport/__init__.py
+  s_a3de1311d496c0::t_84dfdb658e5263 20,47,49,51,54,57-58,62-63
+ncclient/transport/libssh.py
+  s_a3de1311d496c0::t_9c1d7fe16f9276 111-112
+  s_a3de1311d496c0::t_19722d26f5e4c9 14,88
+  s_a3de1311d496c0::t_8dc36c9dad0292 51-54
+  s_a3de1311d496c0::t_d2de720a2049ac 113
+ncclient/transport/ssh.py
+  s_a3de1311d496c0::t_8dc36c9dad0292 206
+  s_a3de1311d496c0::t_19722d26f5e4c9 31,176
+  s_a3de1311d496c0::t_a9c99dca050579 207
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1005f96f79316b06c0e24b2d8d988b88731afbad",
+  "prompts": {},
+  "sessions": {
+    "s_a3de1311d496c0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e7f462d0-83ca-4299-bd38-d650a9ca0d3e",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Einar Nilsen-Nygaard <einarnn@gmail.com>"
+    }
+  }
+}
