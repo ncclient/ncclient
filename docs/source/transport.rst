@@ -41,3 +41,11 @@ Errors
 
 .. autoexception:: SSHUnknownHostError
     :show-inheritance:
+
+.. autoexception:: TransportPermissionError
+    :show-inheritance:
+
+    .. deprecated:: 0.9
+       The old name ``ncclient.transport.errors.PermissionError`` (the same class) is deprecated and
+       will be removed in ncclient 1.0, because it shadows Python's builtin ``PermissionError`` under
+       ``import *``. Catch ``TransportPermissionError`` instead.

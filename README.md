@@ -113,7 +113,7 @@ When instantiating a connection to a known type of NETCONF server:
 * Alcatel Lucent: `device_params={'name':'alu'}`
 * Ciena: `device_params={'name':'ciena'}`
 * Cisco:
-  * CSR: `device_params={'name':'csr'}`
+  * CSR: `device_params={'name':'csr'}` (deprecated, removed in 1.0: use `iosxe`)
   * Nexus: `device_params={'name':'nexus'}`
   * IOS XR: `device_params={'name':'iosxr'}`
   * IOS XE: `device_params={'name':'iosxe'}`

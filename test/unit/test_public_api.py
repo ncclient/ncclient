@@ -268,5 +268,31 @@ class TestPositionalConnectDeprecation(unittest.TestCase):
         self.assertIn("TLSSession.connect()", str(caught[0].message))
 
 
+
+class TestDeprecations(unittest.TestCase):
+    """Names that 0.9 deprecates and 1.0 removes (PREPARE_FOR_1_0_0.md 1.3)."""
+
+    def test_manager_scp_warns_and_still_raises(self):
+        from ncclient.transport.session import Session
+        m = manager.Manager(Session(None), None)
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            with self.assertRaises(NotImplementedError):
+                m.scp()
+        deprecations = [w for w in caught if issubclass(w.category, DeprecationWarning)]
+        self.assertEqual(len(deprecations), 1)
+        self.assertIn("Manager.scp()", str(deprecations[0].message))
+        self.assertIn("1.0", str(deprecations[0].message))
+        self.assertEqual(deprecations[0].filename, __file__)
+
+    def test_csr_handler_warning_names_removal(self):
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            manager.make_device_handler({"name": "csr"})
+        messages = [str(w.message) for w in caught if issubclass(w.category, DeprecationWarning)]
+        self.assertTrue(any("removed in ncclient 1.0" in m and "IosxeDeviceHandler" in m
+                            for m in messages), messages)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -27,14 +27,16 @@ class CsrDeviceHandler(DefaultDeviceHandler):
     """
     def __init__(self, device_params, ignore_errors=None):
         warn(
-            'CsrDeviceHandler is deprecated, please use IosxeDeviceHandler',
+            'CsrDeviceHandler is deprecated and will be removed in ncclient 1.0, '
+            'please use IosxeDeviceHandler',
             DeprecationWarning,
             stacklevel=2)
         super(CsrDeviceHandler, self).__init__(device_params, ignore_errors)
 
     def add_additional_ssh_connect_params(self, kwargs):
         warn(
-            'CsrDeviceHandler is deprecated, please use IosxeDeviceHandler',
+            'CsrDeviceHandler is deprecated and will be removed in ncclient 1.0, '
+            'please use IosxeDeviceHandler',
             DeprecationWarning,
             stacklevel=2)
         kwargs['unknown_host_cb'] = csr_unknown_host_cb

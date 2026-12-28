@@ -59,13 +59,14 @@ Work through the phases in order. Items marked **DECISION** need a maintainer ca
 
 ### 1.3 Deprecations (warn in 0.9, remove in 1.0)
 
-- [ ] `Manager.scp()`: emit `DeprecationWarning`. It forwards to `Session.scp()`, which only raises
+- [x] `Manager.scp()`: emit `DeprecationWarning`. It forwards to `Session.scp()`, which only raises
       `NotImplementedError`, so nobody can be using it successfully.
-- [ ] `CsrDeviceHandler` / `device_params={'name': 'csr'}`: already warns since 0.7.x; mention the 1.0 removal in
+- [x] `CsrDeviceHandler` / `device_params={'name': 'csr'}`: already warns since 0.7.x; mention the 1.0 removal in
       the warning text and the release notes.
-- [ ] `ncclient.transport.errors.PermissionError`: no runtime warning is possible without breaking
+- [x] `ncclient.transport.errors.PermissionError`: no runtime warning is possible without breaking
       `import *` (see `PUBLIC_API_DRAFT.md` §2.4), so deprecate it in the docs and release notes.
-- [ ] Positional `connect()` arguments: done; list it in the release notes.
+      Docs done (`transport.rst`); the release note is tracked in 1.10.
+- [x] Positional `connect()` arguments: done; the release note is tracked in 1.10.
 
 ### 1.4 Behaviour fixes
 
