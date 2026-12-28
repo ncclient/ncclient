@@ -15,6 +15,8 @@ by [Leonidas Poulopoulos (@leopoul)](http://ncclient.org) and Einar Nilsen-Nygaa
 
 ## Recent Highlights
 
+Release notes for versions after `0.6.11` are published on the [GitHub releases page](https://github.com/ncclient/ncclient/releases). The [`Changelog`](Changelog) file covers `0.6.11` and earlier only.
+
 | Date | Release | Description |
 | :----: | :-----: | :---------- |
 | 03/15/26 | `0.7.1` | See [release page](https://github.com/ncclient/ncclient/releases/tag/v0.7.1) |
