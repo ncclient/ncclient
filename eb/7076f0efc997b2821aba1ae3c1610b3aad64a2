@@ -1,0 +1,21 @@
+PUBLIC_API_DRAFT.md
+  s_a3de1311d496c0::t_680b9d407b383a 229-244
+  s_a3de1311d496c0::t_4cc2d25f26c791 3,5-6,34-36,75,81,86-87,94,101-102,153-154,207-210,223,228
+  s_a3de1311d496c0::t_1de016a99ebd74 1-2,4,7-33,37-74,76-80,82-85,88-93,95-100,103-152,155-206,211-222,224-227
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "eb7076f0efc997b2821aba1ae3c1610b3aad64a2",
+  "prompts": {},
+  "sessions": {
+    "s_a3de1311d496c0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e7f462d0-83ca-4299-bd38-d650a9ca0d3e",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Einar Nilsen-Nygaard <einarnn@gmail.com>"
+    }
+  }
+}
