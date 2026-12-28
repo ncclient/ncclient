@@ -24,7 +24,6 @@ from ncclient.devices.default import DefaultDeviceHandler
 import ncclient.transport
 
 HAVE_SSH_PYTHON = importlib.util.find_spec("ssh") is not None
-SUPPORTED_PYTHON = sys.version_info >= (3, 10)  # libssh.py uses PEP 604 annotations
 
 SERVER_HELLO = (
     b'<?xml version="1.0" encoding="UTF-8"?>'
@@ -79,7 +78,7 @@ def _import_libssh():
             delattr(ncclient.transport, "libssh")
 
 
-libssh = _import_libssh() if SUPPORTED_PYTHON else None
+libssh = _import_libssh()
 
 
 class FakeChannel:
@@ -133,7 +132,6 @@ class FakeChannel:
         return {ident for _, ident in self.calls}
 
 
-@unittest.skipUnless(SUPPORTED_PYTHON, "libssh transport requires Python 3.10+")
 class TestLibSSHSessionThreading(unittest.TestCase):
 
     def _session(self, channel):
@@ -249,7 +247,6 @@ class TestLibSSHSessionThreading(unittest.TestCase):
         self.assertTrue(session._transport_read_ready())
 
 
-@unittest.skipUnless(SUPPORTED_PYTHON, "libssh transport requires Python 3.10+")
 class TestLibSSHSessionConnect(unittest.TestCase):
     """connect() must surface libssh handshake failures as ncclient SSHError,
     like the paramiko transport does, instead of leaking ssh-python exceptions.
@@ -284,8 +281,7 @@ class TestLibSSHSessionConnect(unittest.TestCase):
         self.assertIs(wrapped.__cause__, error)
 
 
-@unittest.skipUnless(SUPPORTED_PYTHON and HAVE_SSH_PYTHON,
-                     "requires ssh-python and Python 3.10+")
+@unittest.skipUnless(HAVE_SSH_PYTHON, "requires ssh-python")
 class TestLibSSHLargePayload(unittest.TestCase):
     """Regression test for #666: >2 MB edit-config over libssh hung or corrupted the stream.
 
