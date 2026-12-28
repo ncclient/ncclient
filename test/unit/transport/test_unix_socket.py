@@ -29,6 +29,14 @@ class TestUnixSocket(unittest.TestCase):
         self.assertFalse(session.connected)
 
     @unittest.skipIf(sys.platform.startswith('win'), "Skipping on Windows")
+    def test_close_never_connected(self):
+        session = UnixSocketSession(MagicMock())
+        # _socket is None before connect(); close() must not raise
+        session.close()
+        session.close()
+        self.assertFalse(session.connected)
+
+    @unittest.skipIf(sys.platform.startswith('win'), "Skipping on Windows")
     @patch('socket.socket')
     @patch('ncclient.transport.Session._post_connect')
     def test_connect_UnixSocket(self, mock_post_connect, mock_socket):

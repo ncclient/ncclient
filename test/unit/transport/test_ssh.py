@@ -284,6 +284,29 @@ class TestSSH(unittest.TestCase):
         mock_close.assert_called_once_with()
         self.assertFalse(obj._connected)
 
+    def test_close_never_connected(self):
+        device_handler = JunosDeviceHandler({'name': 'junos'})
+        obj = SSHSession(device_handler)
+        # _transport is None before connect(); close() must not raise
+        obj.close()
+        obj.close()
+        self.assertFalse(obj._connected)
+
+    @patch('paramiko.transport.Transport.close')
+    def test_close_is_idempotent(self, mock_close):
+        device_handler = JunosDeviceHandler({'name': 'junos'})
+        obj = SSHSession(device_handler)
+        obj._transport = paramiko.Transport(MagicMock())
+        obj._transport.active = True
+        obj._connected = True
+        obj.close()
+        # The mock does not deactivate the transport like the real
+        # Transport.close() does, so reflect that change manually.
+        obj._transport.active = False
+        obj.close()
+        mock_close.assert_called_once_with()
+        self.assertFalse(obj._connected)
+
     @patch('paramiko.hostkeys.HostKeys.load')
     def test_load_host_key(self, mock_load):
         device_handler = JunosDeviceHandler({'name': 'junos'})

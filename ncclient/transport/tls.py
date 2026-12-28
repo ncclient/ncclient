@@ -57,7 +57,8 @@ class TLSSession(Session):
 
     def close(self):
         self._closing.set()
-        self._socket.close()
+        if self._socket is not None:
+            self._socket.close()
         self._connected = False
 
     def connect(self, host=None, port=DEFAULT_TLS_NETCONF_PORT,
