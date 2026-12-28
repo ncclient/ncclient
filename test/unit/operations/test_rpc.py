@@ -7,6 +7,7 @@ import ncclient.manager
 import ncclient.transport
 from ncclient.xml_ import *
 from ncclient.operations import RaiseMode
+from ncclient.operations.retrieve import GetReply
 from ncclient.capabilities import Capabilities
 from xml.sax.saxutils import escape
 
@@ -421,6 +422,52 @@ class TestRPC(unittest.TestCase):
         node = new_ele("commit")
         result = obj._request(node)
         self.assertIsNotNone(result)
+
+    # #593: with a device handler that transforms replies (junos), sync RPCs
+    # return an NCElement. It must still behave like the RPCReply it wraps.
+
+    def _request_transformed(self, reply, raise_mode=RaiseMode.NONE):
+        device_handler, session = self._mock_device_handler_and_session()
+        self.assertTrue(device_handler.transform_reply())
+        obj = RPC(session, device_handler, raise_mode=raise_mode, timeout=0)
+        obj._reply = reply
+        with patch('ncclient.transport.Session.send'), patch(patch_str):
+            result = obj._request(new_ele("get-software-information"))
+        self.assertIsInstance(result, NCElement)
+        return result
+
+    def test_rpc_transformed_reply_ok(self):
+        reply = RPCReply(xml1)
+        result = self._request_transformed(reply)
+        self.assertTrue(result.ok)
+        self.assertIsNone(result.error)
+        self.assertEqual(result.errors, [])
+        self.assertEqual(result.xml, xml1)
+        self.assertEqual(result.xml, reply.xml)
+
+    def test_rpc_transformed_reply_errors(self):
+        reply = RPCReply(xml_error_only)
+        result = self._request_transformed(reply)
+        self.assertFalse(result.ok)
+        self.assertIsInstance(result.error, RPCError)
+        self.assertEqual(result.error.message, reply.error.message)
+        self.assertEqual(len(result.errors), 1)
+
+    def test_rpc_transformed_reply_data(self):
+        raw = ('<rpc-reply xmlns="urn:ietf:params:xml:ns:netconf:base:1.0" message-id="1">'
+               '<data><system xmlns="urn:example"><name>junos</name></system></data>'
+               '</rpc-reply>')
+        reply = GetReply(raw)
+        result = self._request_transformed(reply)
+        self.assertIs(result.data, reply.data)
+        self.assertEqual(result.data.tag, qualify("data"))
+
+    def test_rpc_transformed_reply_without_data(self):
+        # Like RPCReply itself, a reply type without *data* has no data attribute.
+        result = self._request_transformed(RPCReply(xml1))
+        self.assertFalse(hasattr(result, "data"))
+        with self.assertRaises(AttributeError):
+            result.data
 
     def _mock_device_handler_and_session(self):
         device_handler = manager.make_device_handler({'name': 'junos'})

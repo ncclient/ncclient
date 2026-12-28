@@ -3,7 +3,7 @@ import re
 from io import BytesIO as StringIO
 from subprocess import Popen, check_output, PIPE, STDOUT
 
-from ncclient.transport.errors import SessionCloseError, TransportError, PermissionError
+from ncclient.transport.errors import SessionCloseError, TransportError, TransportPermissionError
 from ncclient.transport.ssh import SSHSession
 
 MSG_DELIM = b"]]>]]>"
@@ -37,11 +37,11 @@ class IOProc(SSHSession):
         if 'error: Restricted user session' in stdoutdata:
             obj = re.search(r'<error-message>\n?(.*)\n?</error-message>', stdoutdata, re.M)
             if obj:
-                raise PermissionError(obj.group(1))
+                raise TransportPermissionError(obj.group(1))
             else:
-                raise PermissionError('Restricted user session')
+                raise TransportPermissionError('Restricted user session')
         elif 'xml-mode: command not found' in stdoutdata:
-            raise PermissionError('xml-mode: command not found')
+            raise TransportPermissionError('xml-mode: command not found')
         self._channel = Popen([NETCONF_SHELL],
                               stdin=PIPE, stdout=PIPE, stderr=STDOUT)
         self._connected = True

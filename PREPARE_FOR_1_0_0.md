@@ -1,0 +1,212 @@
+# Preparing ncclient 1.0.0: action plan
+
+Status as of 2026-12-28: `v0.8.0` released; `feat/public-api-0.9` is the start of 0.9.0.
+Companion document: [`PUBLIC_API_DRAFT.md`](PUBLIC_API_DRAFT.md), which defines what 1.0 promises.
+
+## Why 0.9.0 first
+
+1.0 is a promise: the public API stays compatible across 1.x. ncclient already runs that way in practice
+(backwards compatibility is maintained, and `pyproject.toml` declares `Production/Stable`), so 1.0 mostly writes
+down what already happens. What 1.0 needs before it can be tagged:
+
+- a defined public API (otherwise SemVer means nothing);
+- docs that cover that API;
+- one window to make the few breaking cleanups that would otherwise wait for 2.0.
+
+The plan is therefore:
+
+1. **0.9.0:** everything that's non-breaking: fixes, additions, docs, CI, policy, and a `DeprecationWarning` for
+   everything 1.0 will remove or change. Users get at least one minor release of warnings.
+2. **1.0.0rc1:** the breaking removals listed in Phase 2, nothing else.
+3. **1.0.0:** after a soak on real devices.
+
+Don't wait on asyncio (#225) or new protocols (#500, #538) for 1.0. They are additive and belong in 1.x; if
+asyncio needs a different API, that's what 2.0 is for.
+
+Work through the phases in order. Items marked **DECISION** need a maintainer call before the work starts.
+
+---
+
+## Phase 0: done
+
+- [x] Public API defined in `PUBLIC_API_DRAFT.md` (tiers, rules, decisions A–G accepted).
+- [x] #593: `NCElement` exposes `ok`, `error`, `errors`, `xml`, `data` (decision A), on `feat/public-api-0.9`.
+- [x] `TransportPermissionError`, with `PermissionError` as a deprecated alias (decision B).
+- [x] `DeprecationWarning` for positional `connect()` arguments after `host`/`port` (decision C).
+- [x] libssh documented as provisional (decision E).
+- [x] `operations.__all__` and `transport.__all__` completed; public-surface snapshot test
+      `test/unit/test_public_api.py` (decision G).
+- [x] `from ncclient.transport import *` no longer crashes on Windows.
+- [x] Stray `V0.8.0` tag deleted; source builds work again.
+- [x] Read the Docs: `stable` activated and made the default; serves 0.8.0.
+
+---
+
+## Phase 1: v0.9.0
+
+### 1.1 Land the groundwork
+
+- [ ] Review and merge `feat/public-api-0.9`.
+- [ ] Watch its CI on Windows in particular (the `transport.__all__` fix has only been tested on macOS).
+
+### 1.2 Additive API (no compatibility impact)
+
+- [ ] Add a read-only `Manager.device_handler` property. PyEZ reaches into `_conn._device_handler.transform_reply`.
+- [ ] Add `Manager.device_handler` and `Manager.session()` to the snapshot test.
+- [ ] Ask downstream projects to move off private attributes:
+  - PyEZ: `_conn._session` → `Manager.session()` (0.8.0), `_conn._device_handler` → `Manager.device_handler`;
+  - Ansible `netcommon`: `manager._timeout` → `Manager.timeout`.
+
+### 1.3 Deprecations (warn in 0.9, remove in 1.0)
+
+- [ ] `Manager.scp()`: emit `DeprecationWarning`. It forwards to `Session.scp()`, which only raises
+      `NotImplementedError`, so nobody can be using it successfully.
+- [ ] `CsrDeviceHandler` / `device_params={'name': 'csr'}`: already warns since 0.7.x; mention the 1.0 removal in
+      the warning text and the release notes.
+- [ ] `ncclient.transport.errors.PermissionError`: no runtime warning is possible without breaking
+      `import *` (see `PUBLIC_API_DRAFT.md` §2.4), so deprecate it in the docs and release notes.
+- [ ] Positional `connect()` arguments: done; list it in the release notes.
+
+### 1.4 Behaviour fixes
+
+These change observable behaviour, so each needs a release note. All three fix hangs or noise that nobody can be
+relying on deliberately.
+
+- [ ] **Unbounded hello wait.** `SSHSession.connect(timeout=None)` passes `None` to `_post_connect()`, so
+      `init_event.wait(None)` (`transport/session.py:119`) blocks for ever if the server authenticates but never
+      sends `<hello>`. Fall back to 60 s when `timeout is None`. Regression from the #550 fix.
+- [ ] **Unbounded close join.** `SSHSession.close()` loops `while is_alive(): join(10)` (`transport/ssh.py:167`),
+      so #394's hang is still possible. Bound the total wait and log if the thread is still alive.
+- [ ] **#561:** add `logging.getLogger('ncclient').addHandler(logging.NullHandler())` in `ncclient/__init__.py`,
+      so apps without logging configured stop getting paramiko errors on stderr.
+
+### 1.5 Small bug fixes
+
+- [ ] libssh: missing quote in the unsupported-argument warning (`transport/libssh.py:136`).
+- [ ] libssh: stray `print(sock_fd)` in `connect()` (`transport/libssh.py:164`).
+- [ ] libssh: `connect()` leaks its TCP socket when it refuses a host key (raises `SSHUnknownHostError` without
+      closing it).
+- [ ] Flaky `test_tls.py::TestTLS::test_close_tls`: `@patch('socket.socket.close')` patches every thread's
+      sockets, so leftover threads from earlier tests count too. Patch `session._socket` instead.
+      `test_unix_socket.py` has the same pattern.
+
+### 1.6 Free cleanups (dead code, not API)
+
+- [ ] `ncclient/__init__.py`: remove the dead `__version__ = (0,6,12)` and the Python 3.5 check.
+- [ ] Remove the `selectors2` fallbacks (`transport/session.py`, `transport/parser.py`, `transport/ssh.py`) and the
+      `urlparse` fallback (`operations/util.py`).
+- [ ] Remove the `mock; python_version < '3.6'` test extra from `pyproject.toml`.
+
+### 1.7 Documentation (the bulk of 0.9)
+
+- [ ] Turn `PUBLIC_API_DRAFT.md` into a docs page ("API stability"), linked from `index.rst`.
+- [ ] Write a versioning policy (it can live on the same page):
+  - SemVer, and what "public" means (point at the tiers);
+  - deprecation window: at least one minor release with a `DeprecationWarning` before removal;
+  - Python support policy (see the 1.8 decision);
+  - where release notes live (GitHub releases).
+
+  Then close #417 with a link to it.
+- [ ] Document the missing entry points in `manager.rst`: `connect_tls`, `connect_uds`, `connect_libssh`,
+      `connect_ioproc`, `call_home`, and `use_libssh=True`.
+- [ ] Document `TLSSession`, `UnixSocketSession` and `LibSSHSession` (marked provisional) in `transport.rst`.
+- [ ] Drop the hard-coded `SSHSession.connect()` signature in `transport.rst`; it shows a non-existent `hostkey`
+      and misses 9 parameters. Let autodoc generate it, and remove the "keep in sync" comment in `ssh.py`.
+- [ ] Write `extending.rst` (currently a single "TODO"): device handlers and their hooks, `SessionListener`,
+      custom operations by subclassing `RPC` (`_request`, `_assert`, `DEPENDS`, `REPLY_CLS`), vendor operations.
+- [ ] Fix the PyPI page. It renders `README.rst`, which still says "Python 2.7 or Python 3.4+" and stops at 0.6.
+      Either point `readme` in `pyproject.toml` at `README.md`, or bring `README.rst` up to date. One README is
+      better than two.
+- [ ] Note the paramiko 5 change: SHA-1 `ssh-rsa` is gone entirely, so RSA-key auth to `ssh-rsa`-only devices
+      needs `paramiko<5`. No ncclient option can restore it.
+
+### 1.8 CI, packaging and release process
+
+- [ ] **DECISION: Python support floor for 1.0.** `requires-python = ">=3.7"` today; CI tests 3.8–3.13; 3.8, 3.9 and
+      3.10 are end-of-life. Recommendation: announce in 0.9 that 1.0 requires `>=3.11`. Lower it to `>=3.10` or
+      `>=3.9` only if you want to support enterprise distros' system Pythons (RHEL 9 ships 3.9) and are willing to
+      keep them in CI. Dropping Pythons isn't an API break; pip won't install 1.0 on an older interpreter.
+- [ ] Add Python 3.14 and 3.15 to the CI matrix (the suite passes on 3.15 locally), and update the classifiers.
+- [ ] Add a Linux CI job with `ssh-python` installed. It would have caught #690, and it runs the libssh end-to-end
+      tests that currently skip.
+- [ ] Make `release.yaml` idempotent: "Create GitHub release" fails whenever the release was created by hand, so
+      every release run shows red (0.7.2 and 0.8.0). Skip when `gh release view "$GITHUB_REF_NAME"` succeeds, or
+      push tags yourself and let the workflow create the release.
+- [ ] Add a tag ruleset allowing only `v<semver>` tags, so a `V0.8.0` can't happen again.
+- [ ] Confirm Read the Docs builds automatically on push and on new tags. If not, reconnect the GitHub integration
+      and add an automation rule activating tags that match `v*.*.*`.
+
+### 1.9 Old open PRs
+
+- [ ] Decide on #450 (RFC 8526 `<get-data>`, relates to #538), #540 ("more pythonic") and #559 (shell commands in
+      `ssh_config`): rebase and land as additive 1.x features, or close. Don't let them block 1.0.
+
+### 1.10 Ship 0.9.0
+
+- [ ] Release notes covering: #593 shim, `TransportPermissionError`, the positional-`connect()` warning, the
+      `scp()`/`csr` deprecations, the behaviour fixes in 1.4, and the planned 1.0 removals and Python floor.
+- [ ] Tag `v0.9.0rc1`, soak, then `v0.9.0`.
+
+---
+
+## Phase 2: v1.0.0rc1 (the breaking removals)
+
+Give users time on 0.9.0's warnings before starting this phase; how long is the main schedule driver.
+
+- [ ] Make `connect()` arguments after `host` and `port` keyword-only on `SSHSession`, `TLSSession` and
+      `LibSSHSession`; delete `ncclient/_deprecation.py` if nothing else uses it.
+- [ ] Remove `ncclient.transport.errors.PermissionError`.
+- [ ] Remove `Manager.scp()` and `Session.scp()`.
+- [ ] Remove `CsrDeviceHandler` and the `csr` device name.
+- [ ] Add `__all__` to `manager`, `xml_`, `capabilities`, `devices` and `transport.errors` per `PUBLIC_API_DRAFT.md`
+      §2. This narrows `import *`, which is why it waits for 1.0. Replace ncclient's own 18
+      `from ncclient.xml_ import *` with explicit imports first.
+- [ ] Raise `requires-python` to the floor decided in 1.8; drop the old versions from CI and the classifiers.
+- [ ] Set dependency floors that are actually tested (`lxml>=3.3.0` is a 2014 release nothing tests), and add a
+      CI job that installs the minimum versions.
+- [ ] Update `test/unit/test_public_api.py`: `__all__` assertions for the new lists, keyword-only signatures,
+      removed names gone.
+- [ ] Update `PUBLIC_API_DRAFT.md`'s successor (the docs page) to say "1.0" rather than "draft".
+
+### Quality gates before tagging rc1
+
+- [ ] CI green on every supported Python, including the newest release, with no flaky tests.
+- [ ] The ssh-python CI job green.
+- [ ] Docs published on Read the Docs `stable`, every Tier 1 and Tier 2 name documented.
+- [ ] Coverage at or above today's ~88%.
+
+---
+
+## Phase 3: v1.0.0
+
+- [ ] Soak `v1.0.0rc1` on real devices: at least Junos, IOS-XR and IOS-XE, plus one non-Cisco/Juniper vendor if
+      possible. Ask PyEZ, NAPALM and Ansible `netcommon` to run their test suites against the rc.
+- [ ] Fix anything found as `rc2`, `rc3`, … (fixes only, no features).
+- [ ] Tag `v1.0.0`; release notes list every removal with its replacement.
+- [ ] Close #417.
+
+---
+
+## After 1.0: additive work for 1.x
+
+None of these blocks 1.0, and all can be added without breaking anything.
+
+- #612 disconnect notification (callback or listener on `connect()`).
+- #225 futures-style async RPCs.
+- #538 / #450 `<get-data>` (NMDA, RFC 8526).
+- #500 YANG-Push (RFC 8639/8641).
+- #179 Junos `get_configuration` attributes (`inherit`, `groups`, `database`).
+- #475 more `ssh_config` support (e.g. `ProxyJump`). Keep `ssh_config` opt-in for good: making it the default is
+  a behaviour change that's hard to justify.
+- Promote libssh from provisional to stable once the ssh-python CI job has a track record.
+- Type hints and `py.typed`, added gradually (only 2 modules are annotated today).
+
+---
+
+## Decisions still open
+
+| Where | Question | Recommendation |
+|---|---|---|
+| 1.8 | Python floor for 1.0 | `>=3.11`, announced in 0.9 |
+| 1.9 | Fate of PRs #450, #540, #559 | Land as 1.x features or close; not 1.0 blockers |
+| Phase 2 | How long 0.9.0's warnings get before 1.0.0rc1 | At least one quarter, so downstream projects see the warnings in a release cycle |

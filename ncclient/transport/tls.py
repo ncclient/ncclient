@@ -20,6 +20,7 @@ import threading
 from io import BytesIO as StringIO
 from ssl import CERT_REQUIRED, SSLContext, SSLError
 
+from ncclient._deprecation import positional_limit
 from ncclient.capabilities import Capabilities
 from ncclient.logging_ import SessionLoggerAdapter
 from ncclient.transport.errors import TLSError
@@ -60,11 +61,14 @@ class TLSSession(Session):
             self._socket.close()
         self._connected = False
 
+    @positional_limit(2)
     def connect(self, host=None, port=DEFAULT_TLS_NETCONF_PORT,
                 keyfile=None, certfile=None, ca_certs=None,
                 protocol=None, check_hostname=True, server_hostname=None,
                 timeout=DEFAULT_TLS_TIMEOUT):
         """Establish NETCONF session via TLS.
+
+        Arguments after *host* and *port* should be passed by keyword. Passing them positionally is deprecated and will raise `TypeError` in ncclient 1.0.
 
         :param host: Hostname or IP address to connect to.
         :param port: Port number which would be used for connection, the

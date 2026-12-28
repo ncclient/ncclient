@@ -167,6 +167,36 @@ class NCElement:
         else:
             self.__doc = self.remove_namespaces(self.__result)
 
+    # Synchronous operations return an NCElement instead of an RPCReply for
+    # device handlers that transform replies (#593). These delegate to the
+    # original, untransformed reply so code written for RPCReply still works.
+
+    @property
+    def ok(self):
+        """Same as :attr:`RPCReply.ok <ncclient.operations.RPCReply.ok>` of the original reply."""
+        return self.__result.ok
+
+    @property
+    def error(self):
+        """Same as :attr:`RPCReply.error <ncclient.operations.RPCReply.error>` of the original reply."""
+        return self.__result.error
+
+    @property
+    def errors(self):
+        """Same as :attr:`RPCReply.errors <ncclient.operations.RPCReply.errors>` of the original reply."""
+        return self.__result.errors
+
+    @property
+    def xml(self):
+        """Same as :attr:`RPCReply.xml <ncclient.operations.RPCReply.xml>`: the original *rpc-reply* as received."""
+        return self.__result.xml
+
+    @property
+    def data(self):
+        """Same as :attr:`GetReply.data <ncclient.operations.GetReply.data>`: the untransformed *data*
+        element, for replies that have one (e.g. ``get`` and ``get_config``)."""
+        return self.__result.data
+
     def xpath(self, expression, namespaces={}, **kwargs):
         """Perform XPath navigation on an object
 
