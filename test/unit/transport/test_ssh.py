@@ -1,9 +1,13 @@
 # -*- coding: utf-8 -*-
+import os
+import subprocess
+import sys
+import threading
 import unittest
 from unittest.mock import MagicMock, patch, call
 
 from ncclient.transport.ssh import SSHSession
-from ncclient.transport import AuthenticationError, SessionCloseError, NetconfBase
+from ncclient.transport import AuthenticationError, SessionCloseError, NetconfBase, SSHError
 import paramiko
 from ncclient.devices.junos import JunosDeviceHandler
 
@@ -426,6 +430,73 @@ class TestSSH(unittest.TestCase):
         obj.connect(host='h', sock=sock, hostkey_verify=False)
         mock_transport.assert_called_once_with(sock)
 
+    @staticmethod
+    def _supplied_channel():
+        channel = MagicMock(closed=False)
+        channel.get_transport.return_value.is_active.return_value = True
+        return channel
+
+    @patch('paramiko.Transport')
+    @patch('ncclient.transport.ssh.SSHSession._post_connect')
+    @patch('ncclient.transport.ssh.SSHSession._auth')
+    def test_connect_channel_skips_transport_setup(self, mock_auth, mock_pc,
+                                                    mock_transport):
+        channel = self._supplied_channel()
+        device_handler = JunosDeviceHandler({'name': 'junos'})
+        obj = SSHSession(device_handler)
+        obj.connect(host='h', channel=channel, timeout=7)
+        mock_transport.assert_not_called()
+        mock_auth.assert_not_called()
+        mock_pc.assert_called_once_with(7)
+        channel.get_transport.return_value.open_session.assert_not_called()
+        channel.invoke_subsystem.assert_not_called()
+        self.assertIs(obj._channel, channel)
+        self.assertIs(obj.transport, channel.get_transport.return_value)
+        self.assertEqual(obj.host, 'h')
+        self.assertTrue(obj.connected)
+
+    @patch('ncclient.transport.ssh.SSHSession._post_connect')
+    def test_connect_channel_closed_raises(self, mock_pc):
+        channel = self._supplied_channel()
+        channel.closed = True
+        device_handler = JunosDeviceHandler({'name': 'junos'})
+        obj = SSHSession(device_handler)
+        self.assertRaises(SSHError, obj.connect, host='h', channel=channel)
+        mock_pc.assert_not_called()
+        self.assertIsNone(obj.transport)
+
+    @patch('ncclient.transport.ssh.SSHSession._post_connect')
+    def test_close_supplied_channel_keeps_transport(self, mock_pc):
+        channel = self._supplied_channel()
+        transport = channel.get_transport.return_value
+        device_handler = JunosDeviceHandler({'name': 'junos'})
+        obj = SSHSession(device_handler)
+        obj.connect(host='h', channel=channel)
+        obj.close()
+        channel.close.assert_called_with()
+        transport.close.assert_not_called()
+        self.assertFalse(obj._connected)
+
+    @patch('ncclient.transport.ssh.SSHSession._post_connect')
+    def test_close_supplied_channel_after_peer_dropped_transport(self, mock_pc):
+        channel = self._supplied_channel()
+        # paramiko raises EOFError sending CHANNEL_CLOSE over a dead transport
+        channel.close.side_effect = [EOFError, None]  # a second close is a no-op
+        device_handler = JunosDeviceHandler({'name': 'junos'})
+        obj = SSHSession(device_handler)
+        obj.connect(host='h', channel=channel)
+        obj.close()
+        channel.get_transport.return_value.close.assert_not_called()
+        self.assertFalse(obj._connected)
+
+    def test_transport_read_ready_when_channel_closed(self):
+        device_handler = JunosDeviceHandler({'name': 'junos'})
+        obj = SSHSession(device_handler)
+        obj._channel = paramiko.Channel("c100")
+        self.assertFalse(obj._transport_read_ready())
+        obj._channel.closed = True
+        self.assertTrue(obj._transport_read_ready())
+
     @patch('ncclient.transport.ssh.hexlify')
     @patch('os.path.expanduser')
     @patch('paramiko.HostKeys')
@@ -538,3 +609,50 @@ class TestSSH(unittest.TestCase):
             isinstance(
                 mock_error.call_args_list[0][0][0],
                 SessionCloseError))
+
+
+class TestSSHSuppliedChannel(unittest.TestCase):
+    """#665: NETCONF over a channel the caller already opened on its own transport."""
+
+    DEADLINE = 60
+
+    def test_netconf_over_supplied_channel(self):
+        from ncclient import manager
+
+        server_script = os.path.join(os.path.dirname(__file__), "libssh_netconf_server.py")
+        server = subprocess.Popen([sys.executable, server_script], stdout=subprocess.PIPE)
+        self.addCleanup(server.wait, 10)
+        self.addCleanup(server.kill)
+        port = int(server.stdout.readline())
+
+        result = {}
+
+        def client():
+            transport = paramiko.Transport(("127.0.0.1", port))
+            try:
+                transport.start_client(timeout=30)
+                transport.auth_password("user", "password")
+                channel = transport.open_session()
+                channel.invoke_subsystem("netconf")
+                with patch.object(transport, "close", wraps=transport.close) as spy:
+                    m = manager.connect(host="127.0.0.1", channel=channel, timeout=30)
+                    result["ok"] = m.discard_changes().ok
+                    m.close_session()
+                    result["transport_closed_by_ncclient"] = spy.called
+                result["channel_closed"] = channel.closed
+                m._session.join(10)
+                result["thread_alive"] = m._session.is_alive()
+            except Exception as e:  # reported below
+                result["error"] = e
+            finally:
+                transport.close()
+
+        worker = threading.Thread(target=client, daemon=True)
+        worker.start()
+        worker.join(self.DEADLINE)
+        self.assertFalse(worker.is_alive(), "client hung on a supplied channel")
+        self.assertNotIn("error", result, result.get("error"))
+        self.assertTrue(result["ok"])
+        self.assertFalse(result["transport_closed_by_ncclient"])
+        self.assertTrue(result["channel_closed"])
+        self.assertFalse(result["thread_alive"])
