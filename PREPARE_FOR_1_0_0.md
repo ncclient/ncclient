@@ -73,12 +73,12 @@ Work through the phases in order. Items marked **DECISION** need a maintainer ca
 These change observable behaviour, so each needs a release note. All three fix hangs or noise that nobody can be
 relying on deliberately.
 
-- [ ] **Unbounded hello wait.** `SSHSession.connect(timeout=None)` passes `None` to `_post_connect()`, so
+- [x] **Unbounded hello wait.** `SSHSession.connect(timeout=None)` passes `None` to `_post_connect()`, so
       `init_event.wait(None)` (`transport/session.py:119`) blocks for ever if the server authenticates but never
       sends `<hello>`. Fall back to 60 s when `timeout is None`. Regression from the #550 fix.
-- [ ] **Unbounded close join.** `SSHSession.close()` loops `while is_alive(): join(10)` (`transport/ssh.py:167`),
+- [x] **Unbounded close join.** `SSHSession.close()` loops `while is_alive(): join(10)` (`transport/ssh.py:167`),
       so #394's hang is still possible. Bound the total wait and log if the thread is still alive.
-- [ ] **#561:** add `logging.getLogger('ncclient').addHandler(logging.NullHandler())` in `ncclient/__init__.py`,
+- [x] **#561:** add `logging.getLogger('ncclient').addHandler(logging.NullHandler())` in `ncclient/__init__.py`,
       so apps without logging configured stop getting paramiko errors on stderr.
 
 ### 1.5 Small bug fixes

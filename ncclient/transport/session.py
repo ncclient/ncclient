@@ -99,6 +99,10 @@ class Session(Thread):
 
     def _post_connect(self, timeout=60):
         "Greeting stuff"
+        if timeout is None:
+            # connect(timeout=None) means no socket timeout; it must not mean
+            # waiting for the server's <hello> for ever.
+            timeout = 60
         init_event = Event()
         error = [None] # so that err_cb can bind error[0]. just how it is.
         # callbacks

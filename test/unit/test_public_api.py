@@ -174,6 +174,15 @@ class TestPublicNames(unittest.TestCase):
         self.assertNotIn("PermissionError", namespace)
 
 
+class TestLogging(unittest.TestCase):
+
+    def test_ncclient_logger_has_null_handler(self):
+        # #561: no output on stderr unless the application configures logging.
+        import logging
+        handlers = logging.getLogger("ncclient").handlers
+        self.assertTrue(any(isinstance(h, logging.NullHandler) for h in handlers))
+
+
 class TestManagerSurface(unittest.TestCase):
 
     def test_manager_attributes(self):

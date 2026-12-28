@@ -96,6 +96,9 @@ class SSHSession(Session):
 
     "Implements a :rfc:`4742` NETCONF session over SSH."
 
+    # Seconds close() waits for the session thread to exit.
+    _CLOSE_JOIN_TIMEOUT = 60
+
     def __init__(self, device_handler):
         capabilities = Capabilities(device_handler.get_capabilities())
         Session.__init__(self, capabilities)
@@ -163,9 +166,13 @@ class SSHSession(Session):
                 # the channel closed before failing to send CHANNEL_CLOSE.
                 pass
 
-        # Wait for the transport thread to close.
-        while self.is_alive() and (self is not threading.current_thread()):
-            self.join(10)
+        # Wait for the transport thread to close, but not for ever (#394).
+        if self.is_alive() and (self is not threading.current_thread()):
+            self.join(self._CLOSE_JOIN_TIMEOUT)
+            if self.is_alive():
+                self.logger.warning(
+                    "session thread still running %ss after close(); not waiting any longer",
+                    self._CLOSE_JOIN_TIMEOUT)
 
         if self._channel:
             self._channel.close()

@@ -288,6 +288,17 @@ class TestSSH(unittest.TestCase):
         mock_close.assert_called_once_with()
         self.assertFalse(obj._connected)
 
+    def test_close_join_is_bounded(self):
+        # A session thread that never exits must not hang close() (#394).
+        obj = SSHSession(JunosDeviceHandler({'name': 'junos'}))
+        with patch.object(obj, 'is_alive', return_value=True), \
+                patch.object(obj, 'join') as mock_join, \
+                self.assertLogs('ncclient.transport.ssh', 'WARNING') as logs:
+            obj.close()
+        mock_join.assert_called_once_with(SSHSession._CLOSE_JOIN_TIMEOUT)
+        self.assertIn('still running', logs.output[0])
+        self.assertFalse(obj._connected)
+
     def test_close_never_connected(self):
         device_handler = JunosDeviceHandler({'name': 'junos'})
         obj = SSHSession(device_handler)
