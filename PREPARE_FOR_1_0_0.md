@@ -157,8 +157,9 @@ relying on deliberately.
 
 ### 1.9 Old open PRs
 
-- [ ] Decide on #450 (RFC 8526 `<get-data>`, relates to #538), #540 ("more pythonic") and #559 (shell commands in
-      `ssh_config`): rebase and land as additive 1.x features, or close. Don't let them block 1.0.
+- [x] #450 (RFC 8526 `<get-data>`, relates to #538): landed, reworked, as #698; #450 closed as superseded.
+- [ ] Decide on #540 ("more pythonic") and #559 (shell commands in `ssh_config`): rebase and land as additive 1.x
+      features, or close. Don't let them block 1.0.
 
 ### 1.10 Ship 0.9.0
 
