@@ -88,7 +88,7 @@ relying on deliberately.
 - [ ] libssh: stray `print(sock_fd)` in `connect()` (`transport/libssh.py:164`).
 - [ ] libssh: `connect()` leaks its TCP socket when it refuses a host key (raises `SSHUnknownHostError` without
       closing it).
-- [ ] Flaky `test_tls.py::TestTLS::test_close_tls`: `@patch('socket.socket.close')` patches every thread's
+- [x] Flaky `test_tls.py::TestTLS::test_close_tls`: `@patch('socket.socket.close')` patches every thread's
       sockets, so leftover threads from earlier tests count too. Patch `session._socket` instead.
       `test_unix_socket.py` has the same pattern.
 
@@ -131,9 +131,17 @@ relying on deliberately.
 - [x] Add Python 3.14 and 3.15 to the CI matrix (the suite passes on 3.15 locally), and update the classifiers.
 - [x] Add a Linux CI job with `ssh-python` installed. It would have caught #690, and it runs the libssh end-to-end
       tests that currently skip.
-- [ ] Make `release.yaml` idempotent: "Create GitHub release" fails whenever the release was created by hand, so
-      every release run shows red (0.7.2 and 0.8.0). Skip when `gh release view "$GITHUB_REF_NAME"` succeeds, or
-      push tags yourself and let the workflow create the release.
+- [x] Make `release.yaml` idempotent: "Create GitHub release" fails whenever the release was created by hand, so
+      every release run shows red (0.7.2 and 0.8.0). It now attaches the distributions to an existing release
+      instead. The root cause was creating releases in the web UI: push the tag instead (see 1.10).
+- [x] Require approval before publishing: the `release` environment had no protection rules, so anyone able to
+      push a `v*` tag published straight to PyPI. `einarnn` is now a required reviewer (a repository setting, not
+      in git).
+- [x] Publish release candidates to PyPI as pre-releases. `vX.Y.ZrcN` used to reach only TestPyPI, under the name
+      `ncclient_test`, which makes them awkward for downstream projects to soak-test. `release.yaml` now publishes
+      them to PyPI (only `pip install --pre ncclient` picks them up) and marks their GitHub release as a
+      pre-release. `release-test.yaml` still publishes them to TestPyPI as well; drop it if that's no longer
+      useful.
 - [ ] Add a tag ruleset allowing only `v<semver>` tags, so a `V0.8.0` can't happen again.
 - [ ] Confirm Read the Docs builds automatically on push and on new tags. If not, reconnect the GitHub integration
       and add an automation rule activating tags that match `v*.*.*`.
@@ -147,7 +155,10 @@ relying on deliberately.
 
 - [ ] Release notes covering: #593 shim, `TransportPermissionError`, the positional-`connect()` warning, the
       `scp()`/`csr` deprecations, the behaviour fixes in 1.4, the Python 3.11 floor, and the planned 1.0 removals.
-- [ ] Tag `v0.9.0rc1`, soak, then `v0.9.0`.
+- [ ] Tag `v0.9.0rc1`, soak, then `v0.9.0`. Release by tag, never in the web UI:
+      `git tag -a v0.9.0rc1 -m "ncclient 0.9.0rc1" && git push origin v0.9.0rc1` (one tag by name, never
+      `--tags`), approve the `release` deployment, then replace the generated notes with
+      `gh release edit <tag> --notes-file notes.md`. A PyPI version can't be re-uploaded: yank and bump instead.
 
 ---
 
