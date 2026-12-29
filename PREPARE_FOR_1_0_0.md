@@ -81,6 +81,9 @@ relying on deliberately.
       so #394's hang is still possible. Bound the total wait and log if the thread is still alive.
 - [x] **#561:** add `logging.getLogger('ncclient').addHandler(logging.NullHandler())` in `ncclient/__init__.py`,
       so apps without logging configured stop getting paramiko errors on stderr.
+- [x] **Unbounded libssh close join.** `LibSSHSession.close()` called `join()` with no timeout, the same hang as
+      SSH's. Now bounded at 60 s with a warning; the channel stays with the session thread, since libssh isn't
+      thread-safe.
 
 ### 1.5 Small bug fixes
 

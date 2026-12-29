@@ -70,6 +70,9 @@ class LibSSHSession(Session):
     logger: SessionLoggerAdapter
     parser: DefaultXMLParser
 
+    # Seconds close() waits for the session thread to exit.
+    _CLOSE_JOIN_TIMEOUT = 60
+
     def __init__(self, device_handler):
         capabilities = Capabilities(device_handler.get_capabilities())
         Session.__init__(self, capabilities)
@@ -491,7 +494,14 @@ class LibSSHSession(Session):
         if self is not threading.current_thread():
             if self.is_alive():
                 # The session thread closes the channel on its way out.
-                self.join()
+                self.join(self._CLOSE_JOIN_TIMEOUT)
+                if self.is_alive():
+                    # Don't close the channel from this thread: the libssh
+                    # session isn't thread-safe. The session thread still
+                    # closes it if it ever exits.
+                    self.logger.warning(
+                        "session thread still running %ss after close(); not waiting any longer",
+                        self._CLOSE_JOIN_TIMEOUT)
             else:
                 # The session thread was never started or has already exited.
                 self._close_channel()

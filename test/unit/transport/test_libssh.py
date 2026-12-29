@@ -205,6 +205,20 @@ class TestLibSSHSessionThreading(unittest.TestCase):
         self.assertFalse(session.connected)
         self.assertIsNone(session._channel)
 
+    def test_close_join_is_bounded(self):
+        # A session thread that never exits must not hang close(), and the
+        # channel must stay with that thread rather than be closed from here.
+        channel = FakeChannel()
+        session = self._session(channel)
+        with mock.patch.object(session, "is_alive", return_value=True), \
+                mock.patch.object(session, "join") as mock_join, \
+                self.assertLogs("ncclient.transport.libssh", "WARNING") as logs:
+            session.close()
+        mock_join.assert_called_once_with(libssh.LibSSHSession._CLOSE_JOIN_TIMEOUT)
+        self.assertIn("still running", logs.output[0])
+        self.assertFalse(channel.closed)
+        self.assertFalse(session.connected)
+
     def test_close_is_idempotent(self):
         session = self._session(FakeChannel())
         self._bounded(session.close)
