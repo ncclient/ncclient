@@ -65,6 +65,47 @@ jobs:
           pytest test --verbosity=3 -rs
 
 
+  check_linux_netopeer2:
+    # Integration tests against a real NETCONF server; see
+    # test/integration/netopeer2/Dockerfile.
+    runs-on: ubuntu-22.04
+    env:
+      NCCLIENT_NETOPEER2: 127.0.0.1:8830
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: 'recursive'
+
+      - name: Setup Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.14.11'
+
+      - name: Install Dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --only-binary ssh-python -e .[test,libssh]
+
+      - name: Build and Start netopeer2
+        run: |
+          docker build -t ncclient-netopeer2 test/integration/netopeer2
+          docker run -d --name netopeer2 -p 127.0.0.1:8830:830 ncclient-netopeer2
+          for i in $(seq 30); do
+            python -c "import socket; s = socket.create_connection(('127.0.0.1', 8830), 2); assert s.recv(4) == b'SSH-'" 2>/dev/null && exit 0
+            sleep 1
+          done
+          exit 1
+
+      - name: Run Integration Tests
+        run: |
+          pytest test/integration --verbosity=3 -rs
+
+      - name: Show netopeer2 Log
+        if: failure()
+        run: |
+          docker logs netopeer2
+
+
   check_linux_coverage:
     runs-on: ubuntu-22.04
     strategy:
