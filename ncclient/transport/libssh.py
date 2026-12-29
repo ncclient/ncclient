@@ -133,7 +133,7 @@ class LibSSHSession(Session):
         """
         # not supported warnings
         for arg in kwargs.keys():
-            self.logger.warning(f"Argument '{arg} is not supported.")
+            self.logger.warning(f"Argument '{arg}' is not supported.")
 
         if not (host or sock_fd or sock):
             raise SSHError("Missing host, socket or socket fd")
@@ -161,7 +161,6 @@ class LibSSHSession(Session):
                 raise SSHError(f"Could not open socket to {host}:{port}")
 
         elif sock_fd is not None:
-            print(sock_fd)
             sock = socket.fromfd(int(sock_fd), socket.AF_INET, socket.SOCK_STREAM)
             sock.settimeout(timeout)
 

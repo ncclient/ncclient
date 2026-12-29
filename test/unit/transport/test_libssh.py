@@ -11,6 +11,7 @@ regression test needs the real ssh-python and is skipped otherwise.
 import base64
 import importlib
 import importlib.util
+import io
 import os
 import shutil
 import socket
@@ -257,7 +258,7 @@ class TestLibSSHSessionConnect(unittest.TestCase):
     like the paramiko transport does, instead of leaking ssh-python exceptions.
     """
 
-    def _connect(self, side_effect):
+    def _connect(self, side_effect, **kwargs):
         sock, peer = socket.socketpair()
         self.addCleanup(sock.close)
         self.addCleanup(peer.close)
@@ -266,7 +267,7 @@ class TestLibSSHSessionConnect(unittest.TestCase):
             mock_session_cls.return_value.connect.side_effect = side_effect
             with self.assertRaises(libssh.SSHError) as ctx:
                 session.connect(host="127.0.0.1", username="user",
-                                sock=sock, hostkey_verify=False)
+                                sock=sock, hostkey_verify=False, **kwargs)
         return ctx.exception
 
     def test_connect_handshake_failure_is_wrapped(self):
@@ -275,6 +276,24 @@ class TestLibSSHSessionConnect(unittest.TestCase):
         self.assertIn("Negotiation failed", str(wrapped))
         self.assertIn("boom", str(wrapped))
         self.assertIs(wrapped.__cause__, error)
+
+    def test_unsupported_argument_warning(self):
+        with self.assertLogs("ncclient.transport.libssh", "WARNING") as logs:
+            self._connect(libssh.LibSSHError("boom"), look_for_keys=False)
+        self.assertIn("Argument 'look_for_keys' is not supported.", logs.output[0])
+
+    def test_connect_with_sock_fd_prints_nothing(self):
+        sock, peer = socket.socketpair()
+        self.addCleanup(sock.close)
+        self.addCleanup(peer.close)
+        session = libssh.LibSSHSession(DefaultDeviceHandler())
+        with mock.patch.object(libssh, "LSession") as mock_session_cls, \
+                mock.patch("sys.stdout", new_callable=io.StringIO) as stdout:
+            mock_session_cls.return_value.connect.side_effect = libssh.LibSSHError("boom")
+            with self.assertRaises(libssh.SSHError):
+                session.connect(host="127.0.0.1", username="user",
+                                sock_fd=sock.fileno(), hostkey_verify=False)
+        self.assertEqual(stdout.getvalue(), "")
 
     def test_connect_handshake_eof_is_wrapped(self):
         # EOF is a sibling of ssh.exceptions.SSHError, not a subclass, yet a

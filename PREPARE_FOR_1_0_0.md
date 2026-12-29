@@ -84,8 +84,8 @@ relying on deliberately.
 
 ### 1.5 Small bug fixes
 
-- [ ] libssh: missing quote in the unsupported-argument warning (`transport/libssh.py:136`).
-- [ ] libssh: stray `print(sock_fd)` in `connect()` (`transport/libssh.py:164`).
+- [x] libssh: missing quote in the unsupported-argument warning (`transport/libssh.py:136`).
+- [x] libssh: stray `print(sock_fd)` in `connect()` (`transport/libssh.py:164`).
 - [ ] libssh: `connect()` leaks its TCP socket when it refuses a host key (raises `SSHUnknownHostError` without
       closing it).
 - [x] Flaky `test_tls.py::TestTLS::test_close_tls`: `@patch('socket.socket.close')` patches every thread's
@@ -143,8 +143,9 @@ relying on deliberately.
       pre-release. `release-test.yaml` still publishes them to TestPyPI as well; drop it if that's no longer
       useful.
 - [ ] Add a tag ruleset allowing only `v<semver>` tags, so a `V0.8.0` can't happen again.
-- [ ] Confirm Read the Docs builds automatically on push and on new tags. If not, reconnect the GitHub integration
-      and add an automation rule activating tags that match `v*.*.*`.
+- [ ] Confirm Read the Docs builds automatically on push and on new tags. Push: confirmed (`latest` rebuilt within
+      seconds of the #693 and #694 merges). Tags: check that `v0.9.0rc1` gets activated and built; if not, add an
+      automation rule activating tags that match `v*.*.*`.
 
 ### 1.9 Old open PRs
 
