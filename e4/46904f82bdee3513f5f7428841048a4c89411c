@@ -1,0 +1,23 @@
+ncclient/transport/session.py
+  s_a3de1311d496c0::t_df299b0965b05b 21
+PREPARE_FOR_1_0_0.md
+  s_a3de1311d496c0::t_f4195adf38ac51 103-108
+ncclient/operations/util.py
+  s_a3de1311d496c0::t_df299b0965b05b 19
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e446904f82bdee3513f5f7428841048a4c89411c",
+  "prompts": {},
+  "sessions": {
+    "s_a3de1311d496c0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e7f462d0-83ca-4299-bd38-d650a9ca0d3e",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Einar Nilsen-Nygaard <einarnn@gmail.com>"
+    }
+  }
+}
