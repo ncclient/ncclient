@@ -49,11 +49,11 @@ PUBLIC_NAMES = {
 # packages are listed separately.
 OPERATIONS_ALL = {
     "RPC", "RPCReply", "RPCError", "RaiseMode", "GenericRPC", "Get", "GetConfig", "GetData",
-    "GetSchema", "Dispatch", "GetReply", "GetSchemaReply", "EditConfig", "CopyConfig",
+    "GetSchema", "Dispatch", "GetReply", "GetDataReply", "GetSchemaReply", "EditConfig", "CopyConfig",
     "Validate", "Commit", "DiscardChanges", "CancelCommit", "DeleteConfig", "Lock",
     "Unlock", "LockContext", "CreateSubscription", "PoweroffMachine", "RebootMachine",
     "CloseSession", "KillSession", "OperationError", "TimeoutExpiredError",
-    "MissingCapabilityError", "WithDefaultsError",
+    "MissingCapabilityError", "WithDefaultsError", "GetDataError",
 }
 TRANSPORT_ALL = {
     "Session", "SessionListener", "HelloHandler", "NetconfBase", "TransportError",
@@ -105,7 +105,7 @@ OPERATIONS = {
     "get": ["filter", "with_defaults"],
     "get_config": ["source", "filter", "with_defaults"],
     "get_data": ["datastore", "filter", "config_filter", "origin_filters", "negated_origin_filters",
-                 "max_depth", "with_origin", "with_defaults", "strip_ns"],
+                 "max_depth", "with_origin", "with_defaults"],
     "get_schema": ["identifier", "version", "format"],
     "kill_session": ["session_id"],
     "lock": ["target"],

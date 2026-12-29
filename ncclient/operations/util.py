@@ -17,6 +17,7 @@
 import enum
 
 from ncclient.xml_ import *
+from ncclient.namespaces import IETF
 from ncclient.operations.errors import OperationError, MissingCapabilityError
 from urllib.parse import urlparse
 
@@ -72,21 +73,21 @@ def build_filter(spec, capcheck=None, ns=BASE_NS_1_0, nmda=False):
             if isinstance(criteria, tuple):
                 nsmap, select = criteria
                 if nmda:
-                    rep = new_ele_nsmap("xpath-filter", nsmap)
+                    rep = etree.Element(qualify("xpath-filter", IETF.nsmap["ncds"]), nsmap=nsmap)
                     rep.text = select
                 else:
                     rep = etree.Element(qualify("filter", ns), {"type": type}, nsmap)
                     rep.attrib["select"] = select
             else:
                 if nmda:
-                    rep = new_ele("xpath-filter")
+                    rep = new_ele_ns("xpath-filter", IETF.nsmap["ncds"])
                     rep.text = criteria
                 else:
                     rep = new_ele_ns("filter", ns, type=type)
                     rep.attrib["select"] = criteria
         elif type == "subtree":
             if nmda:
-                rep = new_ele("subtree-filter")
+                rep = new_ele_ns("subtree-filter", IETF.nsmap["ncds"])
             else:
                 rep = new_ele_ns("filter", ns, type=type)
             rep.append(to_ele(criteria))
@@ -94,7 +95,7 @@ def build_filter(spec, capcheck=None, ns=BASE_NS_1_0, nmda=False):
             raise OperationError("Invalid filter type")
     elif isinstance(spec, list):
         if nmda:
-            rep = new_ele("subtree-filter")
+            rep = new_ele_ns("subtree-filter", IETF.nsmap["ncds"])
         else:
             rep = new_ele_ns("filter", ns, type="subtree")
         for cri in spec:

@@ -17,8 +17,7 @@ from ncclient.namespaces import Nokia
 from ncclient.xml_ import to_xml
 from ncclient.operations.rpc import RPCError
 
-_NS_MAP = IETF.nsmap
-_NS_MAP.update(Nokia.nsmap)
+_NS_MAP = dict(IETF.nsmap, **Nokia.nsmap)
 
 _NOKIA_CONF_MGMT_INT_FILTER = '''
 <configure xmlns="%s">

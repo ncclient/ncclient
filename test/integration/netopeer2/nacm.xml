@@ -1,4 +1,20 @@
 <nacm xmlns="urn:ietf:params:xml:ns:yang:ietf-netconf-acm">
-  <!-- Test server only: let the netconf user write (the default denies it). -->
-  <write-default>permit</write-default>
+  <!-- Test server only: let the netconf user do anything, including read
+       and write the default-deny-all NACM configuration itself. -->
+  <groups>
+    <group>
+      <name>ncclient</name>
+      <user-name>netconf</user-name>
+    </group>
+  </groups>
+  <rule-list>
+    <name>ncclient</name>
+    <group>ncclient</group>
+    <rule>
+      <name>permit-all</name>
+      <module-name>*</module-name>
+      <access-operations>*</access-operations>
+      <action>permit</action>
+    </rule>
+  </rule-list>
 </nacm>

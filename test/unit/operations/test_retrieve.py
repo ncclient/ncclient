@@ -116,250 +116,6 @@ class TestRetrieve(unittest.TestCase):
         )
 
     @patch('ncclient.operations.retrieve.RPC._request')
-    def test_get_data(self, mock_request):
-        session = ncclient.transport.SSHSession(self.device_handler)
-        obj = GetData(session, self.device_handler, raise_mode=RaiseMode.ALL)
-        datastore = Datastore.CANDIDATE
-        obj.request(datastore=datastore)
-        node = new_ele('get-data', attrs={'xmlns': IETF.nsmap['ncds']})
-        ds_node = sub_ele(node, 'datastore',
-                nsmap={'ds': IETF.nsmap['ds']})
-        ds_node.text = 'ds:' + datastore.name.lower()
-        xml = ElementTree.tostring(node)
-        call = mock_request.call_args_list[0][0][0]
-        call = ElementTree.tostring(call)
-        self.assertEqual(call, xml)
-
-    @patch('ncclient.operations.retrieve.RPC._request')
-    def test_get_data_rejects_invalid_arguments(self, mock_request):
-        session = ncclient.transport.SSHSession(self.device_handler)
-        obj = GetData(session, self.device_handler, raise_mode=RaiseMode.ALL)
-        invalid = [
-            dict(max_depth=0), dict(max_depth=65536), dict(max_depth="5"),
-            dict(origin_filters=["intended"]), dict(origin_filters="intended"),
-            dict(negated_origin_filters=["intended"]), dict(negated_origin_filters="intended"),
-        ]
-        for kwargs in invalid:
-            with self.subTest(**kwargs):
-                with self.assertRaises(GetDataError):
-                    obj.request(datastore=Datastore.RUNNING, **kwargs)
-        mock_request.assert_not_called()
-
-    @patch('ncclient.operations.retrieve.RPC._request')
-    def test_get_data_config_filter(self, mock_request):
-        session = ncclient.transport.SSHSession(self.device_handler)
-        obj = GetData(session, self.device_handler, raise_mode=RaiseMode.ALL)
-        datastore = Datastore.CANDIDATE
-        obj.request(datastore=datastore, config_filter=True)
-        node = new_ele('get-data', attrs={'xmlns': IETF.nsmap['ncds']})
-        ds_node = sub_ele(node, 'datastore',
-                nsmap={'ds': IETF.nsmap['ds']})
-        ds_node.text = 'ds:' + datastore.name.lower()
-        sub_ele(node, 'config-filter').text = 'true'
-        xml = ElementTree.tostring(node)
-        call = mock_request.call_args_list[0][0][0]
-        call = ElementTree.tostring(call)
-        self.assertEqual(call, xml)
-
-    @patch('ncclient.operations.retrieve.RPC._request')
-    def test_get_data_subtree_filter(self, mock_request):
-        filter_data = '''
-        <netconf-state xmlns="%s">
-          <schemas/>
-        </netconf-state>''' % (IETF.nsmap['ncm'])
-        session = ncclient.transport.SSHSession(self.device_handler)
-        obj = GetData(session, self.device_handler, raise_mode=RaiseMode.ALL)
-        datastore = Datastore.CANDIDATE
-        filter_type = FilterType.SUBTREE
-        obj.request(datastore=datastore, filter=(filter_type, filter_data))
-        node = new_ele('get-data', attrs={'xmlns': IETF.nsmap['ncds']})
-        ds_node = sub_ele(node, 'datastore',
-                nsmap={'ds': IETF.nsmap['ds']})
-        ds_node.text = 'ds:' + datastore.name.lower()
-        subtree_filter = sub_ele(node, 'subtree-filter')
-        subtree_filter.append(to_ele(filter_data))
-        xml = ElementTree.tostring(node)
-        call = mock_request.call_args_list[0][0][0]
-        call = ElementTree.tostring(call)
-        self.assertEqual(call, xml)
-
-    @patch('ncclient.operations.retrieve.RPC._request')
-    def test_get_data_xpath_filter(self, mock_request):
-        filter_data = '/interfaces/interface/state'
-        session = ncclient.transport.SSHSession(self.device_handler)
-        obj = GetData(session, self.device_handler, raise_mode=RaiseMode.ALL)
-        datastore = Datastore.CANDIDATE
-        filter_type = FilterType.XPATH
-        obj.request(datastore=datastore, filter=(filter_type, filter_data))
-        node = new_ele('get-data', attrs={'xmlns': IETF.nsmap['ncds']})
-        ds_node = sub_ele(node, 'datastore',
-                nsmap={'ds': IETF.nsmap['ds']})
-        ds_node.text = 'ds:' + datastore.name.lower()
-        xpath_filter = sub_ele(node, 'xpath-filter')
-        xpath_filter.text = filter_data
-        xml = ElementTree.tostring(node)
-        call = mock_request.call_args_list[0][0][0]
-        call = ElementTree.tostring(call)
-        self.assertEqual(call, xml)
-
-    @patch('ncclient.operations.retrieve.RPC._request')
-    def test_get_data_xpath_filter_with_ns(self, mock_request):
-        filter_data = '/ncm:netconf-state/ncm:schemas'
-        nsmap = {'ncm': IETF.nsmap['ncm']}
-        session = ncclient.transport.SSHSession(self.device_handler)
-        obj = GetData(session, self.device_handler, raise_mode=RaiseMode.ALL)
-        datastore = Datastore.CANDIDATE
-        filter_type = FilterType.XPATH
-        obj.request(datastore=datastore, filter=(filter_type, (nsmap, filter_data)))
-        node = new_ele('get-data', attrs={'xmlns': IETF.nsmap['ncds']})
-        ds_node = sub_ele(node, 'datastore',
-                nsmap={'ds': IETF.nsmap['ds']})
-        ds_node.text = 'ds:' + datastore.name.lower()
-        xpath_filter = sub_ele_nsmap(node, 'xpath-filter', nsmap)
-        xpath_filter.text = filter_data
-        xml = ElementTree.tostring(node)
-        call = mock_request.call_args_list[0][0][0]
-        call = ElementTree.tostring(call)
-        self.assertEqual(call, xml)
-
-    @patch('ncclient.operations.retrieve.RPC._request')
-    def test_get_data_origin_filters(self, mock_request):
-        session = ncclient.transport.SSHSession(self.device_handler)
-        obj = GetData(session, self.device_handler, raise_mode=RaiseMode.ALL)
-        datastore = Datastore.CANDIDATE
-        origin_filters = [Origin.INTENDED]
-        obj.request(datastore=datastore, origin_filters=origin_filters)
-        node = new_ele('get-data', attrs={'xmlns': IETF.nsmap['ncds']})
-        ds_node = sub_ele(node, 'datastore',
-                nsmap={'ds': IETF.nsmap['ds']})
-        ds_node.text = 'ds:' + datastore.name.lower()
-        for origin_filter in origin_filters:
-            of = sub_ele(node, 'origin-filter')
-            of.text = 'or:' + origin_filter.name.lower()
-        xml = ElementTree.tostring(node)
-        call = mock_request.call_args_list[0][0][0]
-        call = ElementTree.tostring(call)
-        self.assertEqual(call, xml)
-
-    @patch('ncclient.operations.retrieve.RPC._request')
-    def test_get_data_multi_origin_filters(self, mock_request):
-        session = ncclient.transport.SSHSession(self.device_handler)
-        obj = GetData(session, self.device_handler, raise_mode=RaiseMode.ALL)
-        datastore = Datastore.CANDIDATE
-        origin_filters = [Origin.INTENDED, Origin.SYSTEM]
-        obj.request(datastore=datastore, origin_filters=origin_filters)
-        node = new_ele('get-data', attrs={'xmlns': IETF.nsmap['ncds']})
-        ds_node = sub_ele(node, 'datastore',
-                nsmap={'ds': IETF.nsmap['ds']})
-        ds_node.text = 'ds:' + datastore.name.lower()
-        for origin_filter in origin_filters:
-            of = sub_ele(node, 'origin-filter')
-            of.text = 'or:' + origin_filter.name.lower()
-        xml = ElementTree.tostring(node)
-        call = mock_request.call_args_list[0][0][0]
-        call = ElementTree.tostring(call)
-        self.assertEqual(call, xml)
-
-    @patch('ncclient.operations.retrieve.RPC._request')
-    def test_get_data_negated_origin_filters(self, mock_request):
-        session = ncclient.transport.SSHSession(self.device_handler)
-        obj = GetData(session, self.device_handler, raise_mode=RaiseMode.ALL)
-        datastore = Datastore.CANDIDATE
-        origin_filters = [Origin.INTENDED]
-        obj.request(datastore=datastore,
-                negated_origin_filters=origin_filters)
-        node = new_ele('get-data', attrs={'xmlns': IETF.nsmap['ncds']})
-        ds_node = sub_ele(node, 'datastore',
-                nsmap={'ds': IETF.nsmap['ds']})
-        ds_node.text = 'ds:' + datastore.name.lower()
-        for origin_filter in origin_filters:
-            of = sub_ele(node, 'negated-origin-filter')
-            of.text = 'or:' + origin_filter.name.lower()
-        xml = ElementTree.tostring(node)
-        call = mock_request.call_args_list[0][0][0]
-        call = ElementTree.tostring(call)
-        self.assertEqual(call, xml)
-
-    @patch('ncclient.operations.retrieve.RPC._request')
-    def test_get_data_multi_negated_origin_filters(self, mock_request):
-        session = ncclient.transport.SSHSession(self.device_handler)
-        obj = GetData(session, self.device_handler, raise_mode=RaiseMode.ALL)
-        datastore = Datastore.CANDIDATE
-        origin_filters = [Origin.INTENDED, Origin.SYSTEM]
-        obj.request(datastore=datastore,
-                negated_origin_filters=origin_filters)
-        node = new_ele('get-data', attrs={'xmlns': IETF.nsmap['ncds']})
-        ds_node = sub_ele(node, 'datastore',
-                nsmap={'ds': IETF.nsmap['ds']})
-        ds_node.text = 'ds:' + datastore.name.lower()
-        for origin_filter in origin_filters:
-            of = sub_ele(node, 'negated-origin-filter')
-            of.text = 'or:' + origin_filter.name.lower()
-        xml = ElementTree.tostring(node)
-        call = mock_request.call_args_list[0][0][0]
-        call = ElementTree.tostring(call)
-        self.assertEqual(call, xml)
-
-    @patch('ncclient.operations.retrieve.RPC._request')
-    def test_get_data_max_depth(self, mock_request):
-        session = ncclient.transport.SSHSession(self.device_handler)
-        obj = GetData(session, self.device_handler, raise_mode=RaiseMode.ALL)
-        datastore = Datastore.CANDIDATE
-        obj.request(datastore=datastore, max_depth=5)
-        node = new_ele('get-data', attrs={'xmlns': IETF.nsmap['ncds']})
-        ds_node = sub_ele(node, 'datastore',
-                nsmap={'ds': IETF.nsmap['ds']})
-        ds_node.text = 'ds:' + datastore.name.lower()
-        sub_ele(node, 'max-depth').text = '5'
-        xml = ElementTree.tostring(node)
-        call = mock_request.call_args_list[0][0][0]
-        call = ElementTree.tostring(call)
-        self.assertEqual(call, xml)
-
-    @patch('ncclient.operations.retrieve.RPC._request')
-    def test_get_data_with_origin(self, mock_request):
-        session = ncclient.transport.SSHSession(self.device_handler)
-        obj = GetData(session, self.device_handler, raise_mode=RaiseMode.ALL)
-        datastore = Datastore.CANDIDATE
-        obj.request(datastore=datastore, with_origin=True)
-        node = new_ele('get-data', attrs={'xmlns': IETF.nsmap['ncds']})
-        ds_node = sub_ele(node, 'datastore',
-                nsmap={'ds': IETF.nsmap['ds']})
-        ds_node.text = 'ds:' + datastore.name.lower()
-        sub_ele(node, 'with-origin')
-        xml = ElementTree.tostring(node)
-        call = mock_request.call_args_list[0][0][0]
-        call = ElementTree.tostring(call)
-        self.assertEqual(call, xml)
-
-    @patch('ncclient.operations.retrieve.RPC._request')
-    def test_get_data_with_defaults(self, mock_request):
-        session = ncclient.transport.SSHSession(self.device_handler)
-        session._server_capabilities = Capabilities([
-            "urn:ietf:params:netconf:capability:with-defaults:1.0"
-            "?basic-mode=explicit"
-            "&also-supported=report-all,trim"
-        ])
-        obj = GetData(session, self.device_handler, raise_mode=RaiseMode.ALL)
-        datastore = Datastore.CANDIDATE
-        with_defaults = WithDefaults.REPORT_ALL
-        obj.request(datastore=datastore, with_defaults=with_defaults)
-
-        expected_xml = etree.fromstring(
-            '<ns0:get-data xmlns:ns0="{}" xmlns:ns1="{}" xmlns="{}">'
-            '<ns0:datastore>ds:candidate</ns0:datastore>'
-            '<ns1:with-defaults>report-all</ns1:with-defaults>'
-            '</ns0:get-data>'.format(
-                IETF.nsmap['nc'], IETF.nsmap['ncwd'], IETF.nsmap['ncds']
-            )
-        )
-
-        call = mock_request.call_args_list[0][0][0]
-        call = ElementTree.tostring(call)
-        xml = etree.tostring(expected_xml)
-        self.assertEqual(call, xml)
-
-    @patch('ncclient.operations.retrieve.RPC._request')
     def test_get_config(self, mock_request):
         session = ncclient.transport.SSHSession(self.device_handler)
         obj = GetConfig(session, self.device_handler, raise_mode=RaiseMode.ALL)
@@ -509,3 +265,124 @@ class TestRetrieve(unittest.TestCase):
         self.assertEqual(call, xml)
         self.assertEqual(ret, result)
 
+
+NCDS = IETF.nsmap["ncds"]
+GET_DATA_NS = {"ncds": NCDS}
+WITH_DEFAULTS_CAP = ("urn:ietf:params:netconf:capability:with-defaults:1.0"
+                     "?basic-mode=explicit&also-supported=report-all,trim")
+
+
+class TestGetData(unittest.TestCase):
+
+    def setUp(self):
+        self.device_handler = manager.make_device_handler({'name': 'default'})
+        self.session = ncclient.transport.SSHSession(self.device_handler)
+        self.session._server_capabilities = Capabilities([
+            WITH_DEFAULTS_CAP, "urn:ietf:params:netconf:capability:xpath:1.0"])
+
+    def request(self, *args, cls=GetData, **kwargs):
+        with patch('ncclient.operations.retrieve.RPC._request') as mock_request:
+            cls(self.session, self.device_handler, raise_mode=RaiseMode.ALL).request(
+                *args, **kwargs)
+        return mock_request.call_args[0][0]
+
+    def children(self, node):
+        return [(etree.QName(child).namespace, etree.QName(child).localname, child.text)
+                for child in node]
+
+    def test_datastore(self):
+        for datastore in ("running", Datastore.RUNNING):
+            with self.subTest(datastore=datastore):
+                node = self.request(datastore)
+                self.assertEqual(node.tag, "{%s}get-data" % NCDS)
+                self.assertEqual(self.children(node), [(NCDS, "datastore", "ds:running")])
+                self.assertEqual(node[0].nsmap["ds"], IETF.nsmap["ds"])
+        # With the default namespace, so it serializes without a prefix.
+        self.assertTrue(etree.tostring(self.request("operational")).startswith(
+            b'<get-data xmlns="%s">' % NCDS.encode()))
+
+    def test_all_arguments_in_rfc_8526_order(self):
+        node = self.request(
+            "operational", filter=("subtree", '<a xmlns="urn:a"/>'), config_filter=False,
+            origin_filters=["intended", Origin.SYSTEM], max_depth=3, with_origin=True,
+            with_defaults=WithDefaults.REPORT_ALL)
+        self.assertEqual(self.children(node), [
+            (NCDS, "datastore", "ds:operational"),
+            (NCDS, "subtree-filter", None),
+            (NCDS, "config-filter", "false"),
+            (NCDS, "origin-filter", "or:intended"),
+            (NCDS, "origin-filter", "or:system"),
+            (NCDS, "max-depth", "3"),
+            (NCDS, "with-origin", None),
+            (NCDS, "with-defaults", "report-all"),
+        ])
+        self.assertEqual(node[1][0].tag, "{urn:a}a")
+        self.assertEqual(node[3].nsmap["or"], IETF.nsmap["or"])
+
+    def test_config_filter_and_negated_origin_filters(self):
+        node = self.request("operational", config_filter=True,
+                            negated_origin_filters=("default", Origin.LEARNED))
+        self.assertEqual(self.children(node)[1:], [
+            (NCDS, "config-filter", "true"),
+            (NCDS, "negated-origin-filter", "or:default"),
+            (NCDS, "negated-origin-filter", "or:learned"),
+        ])
+
+    def test_xpath_filter(self):
+        node = self.request("running", filter=("xpath", ({"t": "urn:t"}, "/t:a")))
+        self.assertEqual(self.children(node)[1], (NCDS, "xpath-filter", "/t:a"))
+        self.assertEqual(node[1].nsmap["t"], "urn:t")
+        node = self.request("running", filter=(FilterType.XPATH, "/a"))
+        self.assertEqual(self.children(node)[1], (NCDS, "xpath-filter", "/a"))
+        self.session._server_capabilities = Capabilities([])
+        with self.assertRaises(MissingCapabilityError):
+            self.request("running", filter=("xpath", "/a"))
+
+    def test_with_defaults_needs_capability(self):
+        self.session._server_capabilities = Capabilities([])
+        with self.assertRaises(MissingCapabilityError):
+            self.request("running", with_defaults="report-all")
+
+    def test_rejects_invalid_arguments(self):
+        invalid = [
+            dict(datastore="ds:running"), dict(datastore="Running"), dict(datastore=None),
+            dict(datastore="running", max_depth=0), dict(datastore="running", max_depth=65536),
+            dict(datastore="running", max_depth="5"), dict(datastore="running", max_depth=True),
+            dict(datastore="running", origin_filters=["bogus"]),
+            dict(datastore="running", origin_filters="intended"),
+            dict(datastore="running", negated_origin_filters=Origin.INTENDED),
+        ]
+        for kwargs in invalid:
+            with self.subTest(**kwargs):
+                with patch('ncclient.operations.retrieve.RPC._request') as mock_request:
+                    with self.assertRaises(GetDataError):
+                        GetData(self.session, self.device_handler).request(**kwargs)
+                    mock_request.assert_not_called()
+        self.assertIsInstance(GetDataError(), OperationError)
+
+    def test_sros_datastore_without_prefix(self):
+        from ncclient.operations.third_party.sros.rpc import SrosGetData
+        node = self.request("candidate", cls=SrosGetData, max_depth=1)
+        self.assertEqual(self.children(node), [(NCDS, "datastore", "candidate"),
+                                               (NCDS, "max-depth", "1")])
+        self.assertNotIn("ds", node[0].nsmap)
+
+    def test_manager_get_data(self):
+        self.assertIs(ncclient.manager.OPERATIONS["get_data"], GetData)
+
+    def test_reply(self):
+        reply = GetDataReply(
+            '<rpc-reply xmlns="%s" message-id="1"><data xmlns="%s"><a xmlns="urn:a"/></data>'
+            '</rpc-reply>' % (BASE_NS_1_0, NCDS))
+        self.assertEqual(reply.data_ele.tag, "{%s}data" % NCDS)
+        self.assertEqual(reply.data_ele[0].tag, "{urn:a}a")
+        self.assertIn("urn:a", reply.data_xml)
+        # Servers that put <data> in the base namespace.
+        reply = GetDataReply('<rpc-reply xmlns="%s" message-id="1"><data><b/></data></rpc-reply>'
+                             % BASE_NS_1_0)
+        self.assertEqual(reply.data_ele[0].tag, qualify("b"))
+        reply = GetDataReply(
+            '<rpc-reply xmlns="%s" message-id="1"><rpc-error><error-type>application'
+            '</error-type><error-tag>invalid-value</error-tag><error-severity>error'
+            '</error-severity></rpc-error></rpc-reply>' % BASE_NS_1_0)
+        self.assertIsNone(reply.data_ele)

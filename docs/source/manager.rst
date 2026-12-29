@@ -32,7 +32,7 @@ In synchronous mode replies are awaited and the corresponding :class:`~ncclient.
 
 However in asynchronous mode, operations return immediately with the corresponding :class:`~ncclient.operations.RPC` object. Error handling and checking for whether a reply has been received must be dealt with manually. See the :class:`~ncclient.operations.RPC` documentation for details.
 
-Note that in case of the :meth:`~Manager.get` and :meth:`~Manager.get_config` operations, the reply is an instance of :class:`~ncclient.operations.GetReply` which exposes the additional attributes :attr:`~ncclient.operations.GetReply.data` (as :class:`~lxml.etree._Element`) and :attr:`~ncclient.operations.GetReply.data_xml` (as a string), which are of primary interest in case of these operations.
+Note that in case of the :meth:`~Manager.get` and :meth:`~Manager.get_config` operations, the reply is an instance of :class:`~ncclient.operations.GetReply` which exposes the additional attributes :attr:`~ncclient.operations.GetReply.data` (as :class:`~lxml.etree._Element`) and :attr:`~ncclient.operations.GetReply.data_xml` (as a string), which are of primary interest in case of these operations. :meth:`~Manager.get_data` replies are a :class:`~ncclient.operations.GetDataReply`, with the same attributes.
 
 Presence of capabilities is verified to the extent possible, and you can expect a :exc:`~ncclient.operations.MissingCapabilityError` if something is amiss. In case of transport-layer errors, e.g. unexpected session close, :exc:`~ncclient.transport.TransportError` will be raised.
 
@@ -43,6 +43,10 @@ Presence of capabilities is verified to the extent possible, and you can expect 
     .. method:: get_config(source, filter=None, with_defaults=None)
 
        `get_config` is mapped to :class:`~ncclient.operations.GetConfig`
+
+    .. method:: get_data(datastore, filter=None, config_filter=None, origin_filters=None, negated_origin_filters=None, max_depth=None, with_origin=False, with_defaults=None)
+
+       `get_data` is mapped to :class:`~ncclient.operations.GetData`
 
     .. method:: get_schema(identifier, version=None, format=None)
 

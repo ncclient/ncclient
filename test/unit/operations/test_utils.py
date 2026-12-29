@@ -125,7 +125,7 @@ class TestUtils(unittest.TestCase):
 
     def test_build_filter_nmda_list(self):
         reply = build_filter(["<a/>", "<b/>"], nmda=True)
-        self.assertEqual(reply.tag, qualify("subtree-filter"))
+        self.assertEqual(reply.tag, qualify("subtree-filter", "urn:ietf:params:xml:ns:yang:ietf-netconf-nmda"))
         self.assertEqual([child.tag for child in reply], ["a", "b"])
 
     def test_build_filter_custom_ns_list(self):

@@ -12,6 +12,8 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+import enum
+
 from ncclient._types import Datastore
 from ncclient._types import Origin
 from ncclient.namespaces import IETF
@@ -97,12 +99,12 @@ class Get(RPC):
         return self._request(node)
 
 
-def _append_with_defaults_mode(node, mode, capabilities):
+def _append_with_defaults_mode(node, mode, capabilities, ns=NETCONF_WITH_DEFAULTS_NS):
     _validate_with_defaults_mode(mode, capabilities)
     with_defaults_element = sub_ele_ns(
         node,
         "with-defaults",
-        NETCONF_WITH_DEFAULTS_NS,
+        ns,
     )
     with_defaults_element.text = mode
 
@@ -172,137 +174,106 @@ class GetConfig(RPC):
         return self._request(node)
 
 
+class GetDataReply(GetReply):
+
+    """Adds attributes for the *data* element of a *get-data* reply."""
+
+    def _parsing_hook(self, root):
+        self._data = None
+        if not self._errors:
+            # RFC 8526 puts <data> in the ietf-netconf-nmda namespace; accept
+            # the base namespace too, for servers that get it wrong.
+            self._data = root.find(qualify("data", IETF.nsmap["ncds"]))
+            if self._data is None:
+                self._data = root.find(qualify("data"))
+
+
+def _get_data_name(value, choices, what):
+    """Return the name of *value*, a string or `ncclient._types` enum, if it's in *choices*."""
+    if isinstance(value, enum.Enum):
+        value = value.name.lower().replace("_", "-")
+    if value not in choices:
+        raise GetDataError("Invalid %s %r; must be one of: %s" % (what, value, ", ".join(choices)))
+    return value
+
+
 class GetData(RPC):
-    """RFC8526 implementation of <get-data> RPC"""
 
-    REPLY_CLS = GetReply
-    """See :class:`GetReply`."""
+    """The *get-data* RPC (:rfc:`8526`), for servers that support NMDA (:rfc:`8342`)."""
 
-    def request(self, datastore, filter=None, config_filter=False,
-            origin_filters=[], negated_origin_filters=[], max_depth=None,
-            with_origin=None, with_defaults=None, strip_ns=False):
-        """Construct the request for the get-data RPC
+    REPLY_CLS = GetDataReply
+    """See :class:`GetDataReply`."""
 
-        See RFC8526 for detailed explanations of all posssible input
-        parameters as is a 1:1 relationship in most cases.
+    # Send the datastore as the identity "ds:running", as RFC 8526 requires,
+    # rather than as just "running".
+    _DATASTORE_PREFIX = True
 
-        Outside of the specification, if the caller specifies
-        strip_ns=True, then the 'datastore' element will not contain a
-        prefix xmlns declaration in addition the text content will not
-        contain a prepended prefix.  This is necessary for some
-        implementations that do not handle the namespace/prefix
-        declaration properly.
+    def request(self, datastore, filter=None, config_filter=None, origin_filters=None,
+                negated_origin_filters=None, max_depth=None, with_origin=False,
+                with_defaults=None):
+        """Retrieve data from an NMDA datastore.
 
-        Args:
-            datastore: A valid _types.Datastore enum value representing
-                a datastore to query [mandatory]
-            filter: A tuple, list or string representing filter data
-            config_filter: A boolean value representing to only return
-                config=true (r/w) nodes from the requested datastore
-            origin_filters: A list of _types.Origin values
-            negated_origin_filters: A list of _types.Origin values
-            max_depth: None for 'unbounded', otherwise an integer value
-                between 1-65535
-            with_origin: A boolean value representing to return origin
-                metadata in responses
-            with_defaults: A _types.WithDefaults enum value
-                representing to return default data according to
-                RFC6243
-            strip_ns: A boolean value to indicate skipping namespace
-                qualification of the datastore node
-        Returns:
-            An ncclient.xml_.NCElement representing the serialized
-            NETCONF RPC request.
-        """
+        *datastore* is the name of the datastore: ``running``, ``candidate``, ``startup``,
+        ``intended`` or ``operational``.
 
-        if not isinstance(datastore, Datastore):
-            datastores = [str(x) for x in Datastore]
-            raise GetDataError(
-                    "Invalid 'datastore' definition; must be one of "
-                    "[{datastores}]".format(
-                        datastores=', '.join(datastores)))
+        *filter* specifies the portion of the data to retrieve, as for :meth:`Get.request`
 
-        node = new_ele('get-data', attrs={'xmlns': IETF.nsmap['ncds']})
+        *config_filter* ``True`` retrieves only configuration (``config true``) nodes and
+        ``False`` only state (``config false``) nodes; by default, both are retrieved
 
-        # Some implementations do not correctly support the namespace
-        # and prefixing associated with ietf-datastores.  If the caller
-        # sets strip_ns=True then skip the addition of the namespace
-        # and prefix for the <datastore> element + value.
-        if strip_ns:
-            ds = sub_ele(node, 'datastore')
-            ds.text = datastore.name.lower()
+        *origin_filters* or *negated_origin_filters* is a list of origins (``intended``,
+        ``dynamic``, ``system``, ``learned``, ``default`` or ``unknown``): retrieve only nodes
+        with, or without, one of them. Only for the ``operational`` datastore.
+
+        *max_depth* limits the number of levels of the data tree retrieved, from 1 to 65535
+
+        *with_origin* annotates the data retrieved with its origin. Only for the
+        ``operational`` datastore.
+
+        *with_defaults* defines an explicit method of retrieving default values (see
+        :rfc:`6243`)
+
+        The values may also be the `enum` members in ``ncclient._types``.
+
+        :seealso: :ref:`filter_params`"""
+        datastore = _get_data_name(datastore, [d.name.lower() for d in Datastore], "datastore")
+        origins = [o.name.lower() for o in Origin]
+        if max_depth is not None and (type(max_depth) is not int or not 1 <= max_depth <= 65535):
+            raise GetDataError("Invalid max_depth %r; must be an int from 1 to 65535" % (max_depth,))
+
+        ncds = IETF.nsmap["ncds"]
+        node = etree.Element(qualify("get-data", ncds), nsmap={None: ncds})
+        if self._DATASTORE_PREFIX:
+            ds = sub_ele_ns(node, "datastore", ncds, nsmap={"ds": IETF.nsmap["ds"]})
+            ds.text = "ds:" + datastore
         else:
-            ds = sub_ele(node, 'datastore',
-                    nsmap={'ds': IETF.nsmap['ds']})
-            ds.text = 'ds:' + datastore.name.lower()
-
-        if config_filter:
-            sub_ele(node, 'config-filter').text = 'true'
-
-        if max_depth is not None:
-            if type(max_depth) is int:
-                if 1 <= max_depth <= 65535:
-                    sub_ele(node, 'max-depth').text = str(max_depth)
-                else:
-                    raise GetDataError(
-                            "Invalid 'max-depth' '{provided}'; value must "
-                            "be between 1-65535".format(provided=max_depth))
-
-            else:
-                raise GetDataError(
-                        "Invalid 'max-depth' '{provided}'; value must "
-                        "be between 1-65535".format(provided=max_depth))
-
+            sub_ele_ns(node, "datastore", ncds).text = datastore
         if filter is not None:
-            node.append(util.build_filter(filter, nmda=True))
-
+            node.append(util.build_filter(filter, capcheck=self._assert, nmda=True))
+        if config_filter is not None:
+            sub_ele_ns(node, "config-filter", ncds).text = "true" if config_filter else "false"
+        for name, tag, values in (
+                ("origin_filters", "origin-filter", origin_filters),
+                ("negated_origin_filters", "negated-origin-filter", negated_origin_filters)):
+            if values is None:
+                continue
+            if isinstance(values, (str, enum.Enum)):
+                raise GetDataError("%s must be a list of origins" % name)
+            for value in values:
+                sub_ele_ns(node, tag, ncds, nsmap={"or": IETF.nsmap["or"]}).text = (
+                    "or:" + _get_data_name(value, origins, "origin"))
+        if max_depth is not None:
+            sub_ele_ns(node, "max-depth", ncds).text = str(max_depth)
         if with_origin:
-            sub_ele(node, 'with-origin')
-
-        if isinstance(origin_filters, list):
-            if len(origin_filters) > 0:
-                for origin in origin_filters:
-                    if isinstance(origin, Origin):
-                        of = sub_ele(node, 'origin-filter',
-                                nsmap={'or': IETF.nsmap['or']})
-                        of.text = 'or:' + origin.name.lower()
-                    else:
-                        origins = [str(x) for x in Origin]
-                        raise GetDataError(
-                                "Invalid 'origin-filter' definition; "
-                                "must be one of [{origins}]".format(
-                                    origins=', '.join(origins)))
-
-        else:
-            raise GetDataError("'origin-filter' must be a list")
-
-        if isinstance(negated_origin_filters, list):
-            if len(negated_origin_filters) > 0:
-                for origin in negated_origin_filters:
-                    if isinstance(origin, Origin):
-                        of = sub_ele(node, 'negated-origin-filter',
-                                nsmap={'or': IETF.nsmap['or']})
-                        of.text = 'or:' + origin.name.lower()
-                    else:
-                        origins = [str(x) for x in Origin]
-                        raise GetDataError(
-                                "Invalid 'negated-origin-filter' "
-                                "definition; must be one of "
-                                "[{origins}]".format(
-                                    origins=', '.join(origins)))
-
-        else:
-            raise GetDataError("'negated-origin-filter' must be a list")
-
-
+            sub_ele_ns(node, "with-origin", ncds)
         if with_defaults is not None:
             self._assert(":with-defaults")
-            _append_with_defaults_mode(
-                node,
-                with_defaults.name.lower().replace('_', '-'),
-                self._session.server_capabilities,
-            )
-
+            if isinstance(with_defaults, enum.Enum):
+                with_defaults = with_defaults.name.lower().replace("_", "-")
+            # Not NETCONF_WITH_DEFAULTS_NS: get-data uses the grouping, so the
+            # leaf is in ietf-netconf-nmda's namespace.
+            _append_with_defaults_mode(node, with_defaults, self._session.server_capabilities,
+                                       ns=ncds)
         return self._request(node)
 
 

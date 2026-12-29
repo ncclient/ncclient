@@ -38,7 +38,7 @@ RUN set -eux; \
 # - netconf user: netopeer2's default config only lets root log in. Allow
 #   this user by password. Configure one method only: libnetconf2 requires
 #   every configured method to succeed, not just one.
-# - NACM: let it write; the default denies writes.
+# - NACM: permit the netconf user everything; the default denies writes.
 # - ncclient-test.yang: scratch configuration for edit-config tests.
 COPY netconf-user.xml nacm.xml ncclient-test.yang /tmp/setup/
 RUN sysrepocfg --edit=/tmp/setup/netconf-user.xml -d startup -m ietf-netconf-server \
