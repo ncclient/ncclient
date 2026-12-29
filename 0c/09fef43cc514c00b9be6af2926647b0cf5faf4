@@ -1,0 +1,30 @@
+test/integration/netopeer2/ncclient-test.yang
+  s_a3de1311d496c0::t_8a013788cba50b 1-20
+test/integration/netopeer2/Dockerfile
+  s_a3de1311d496c0::t_8a013788cba50b 1-38,41-43,45-50
+  s_a3de1311d496c0::t_320c1ce6dde705 39-40,44
+test/integration/netopeer2/netconf-user.xml
+  s_a3de1311d496c0::t_8a013788cba50b 1-11,15-23
+  s_a3de1311d496c0::t_050f18d4d3ff88 12-14
+test/integration/netopeer2/nacm.xml
+  s_a3de1311d496c0::t_8a013788cba50b 1-4
+test/integration/netopeer2/test_netopeer2.py
+  s_a3de1311d496c0::t_2839c634452673 1-20,22-32,35-53,56-132
+  s_a3de1311d496c0::t_050f18d4d3ff88 21,33-34,54-55
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0c09fef43cc514c00b9be6af2926647b0cf5faf4",
+  "prompts": {},
+  "sessions": {
+    "s_a3de1311d496c0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e7f462d0-83ca-4299-bd38-d650a9ca0d3e",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Einar Nilsen-Nygaard <einarnn@gmail.com>"
+    }
+  }
+}
