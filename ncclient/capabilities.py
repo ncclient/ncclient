@@ -21,22 +21,35 @@ logger = logging.getLogger("ncclient.capabilities")
 def _abbreviate(uri):
     if uri.startswith("urn:ietf:params") and ":netconf:" in uri:
         splitted = uri.split(":")
+        # Capability URIs come from the server; a truncated one (missing
+        # the name and/or version segment) has no abbreviation rather
+        # than raising IndexError when membership is tested.
         if ":capability:" in uri:
             if uri.startswith("urn:ietf:params:xml:ns:netconf"):
-                name, version = splitted[7], splitted[8]
+                name_index = 7
             else:
-                name, version = splitted[5], splitted[6]
-            return [ ":" + name, ":" + name + ":" + version ]
+                name_index = 5
+            if len(splitted) > name_index + 1:
+                name, version = splitted[name_index], splitted[name_index + 1]
+                if name and version:
+                    return [ ":" + name, ":" + name + ":" + version ]
         elif ":base:" in uri:
             if uri.startswith("urn:ietf:params:xml:ns:netconf"):
-                return [ ":base", ":base" + ":" + splitted[7] ]
+                version_index = 7
             else:
-                return [ ":base", ":base" + ":" + splitted[5] ]
+                version_index = 5
+            if len(splitted) > version_index and splitted[version_index]:
+                return [ ":base", ":base" + ":" + splitted[version_index] ]
     return []
 
 def schemes(url_uri):
     "Given a URI that has a *scheme* query string (i.e. `:url` capability URI), will return a list of supported schemes."
-    return url_uri.partition("?scheme=")[2].split(",")
+    query = url_uri.partition("?")[2]
+    for parameter in query.split("&"):
+        key, separator, value = parameter.partition("=")
+        if separator and key == "scheme":
+            return [scheme for scheme in value.split(",") if scheme]
+    return []
 
 class Capabilities:
 
@@ -94,7 +107,7 @@ class Capability:
 
     @classmethod
     def from_uri(cls, uri):
-        split_uri = uri.split("?")
+        split_uri = uri.split("?", 1)
         namespace_uri = split_uri[0]
         capability = cls(namespace_uri)
 
@@ -144,7 +157,9 @@ class _Parameter:
     @classmethod
     def from_string(cls, string):
         try:
-            key, value = string.split("=")
+            # Only the first "=" separates key and value; values may
+            # themselves contain "=".
+            key, value = string.split("=", 1)
         except ValueError:
             raise _InvalidParameter
 
