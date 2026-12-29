@@ -128,7 +128,7 @@ relying on deliberately.
       classifiers and the README requirement lines, and drop 3.8–3.10 from CI. 3.8, 3.9 and 3.10 are end-of-life.
       Dropping Pythons isn't an API break: pip won't install 0.9.0 on an older interpreter, and those users stay
       on 0.8.x.
-- [ ] Add Python 3.14 and 3.15 to the CI matrix (the suite passes on 3.15 locally), and update the classifiers.
+- [x] Add Python 3.14 and 3.15 to the CI matrix (the suite passes on 3.15 locally), and update the classifiers.
 - [ ] Add a Linux CI job with `ssh-python` installed. It would have caught #690, and it runs the libssh end-to-end
       tests that currently skip.
 - [ ] Make `release.yaml` idempotent: "Create GitHub release" fails whenever the release was created by hand, so
