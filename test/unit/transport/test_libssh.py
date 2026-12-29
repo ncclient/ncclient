@@ -262,6 +262,7 @@ class TestLibSSHSessionConnect(unittest.TestCase):
         sock, peer = socket.socketpair()
         self.addCleanup(sock.close)
         self.addCleanup(peer.close)
+        self.sock = sock
         session = libssh.LibSSHSession(DefaultDeviceHandler())
         with mock.patch.object(libssh, "LSession") as mock_session_cls:
             mock_session_cls.return_value.connect.side_effect = side_effect
@@ -276,6 +277,10 @@ class TestLibSSHSessionConnect(unittest.TestCase):
         self.assertIn("Negotiation failed", str(wrapped))
         self.assertIn("boom", str(wrapped))
         self.assertIs(wrapped.__cause__, error)
+
+    def test_handshake_failure_closes_socket(self):
+        self._connect(libssh.LibSSHError("boom"))
+        self.assertEqual(self.sock.fileno(), -1)
 
     def test_unsupported_argument_warning(self):
         with self.assertLogs("ncclient.transport.libssh", "WARNING") as logs:
@@ -346,6 +351,7 @@ class TestLibSSHHostKeyVerification(unittest.TestCase):
         sock, peer = socket.socketpair()
         self.addCleanup(sock.close)
         self.addCleanup(peer.close)
+        self.sock = sock
         session = libssh.LibSSHSession(DefaultDeviceHandler())
         with mock.patch.object(libssh, "LSession") as mock_session_cls:
             lsession = mock_session_cls.return_value
@@ -393,6 +399,16 @@ class TestLibSSHHostKeyVerification(unittest.TestCase):
     def test_matching_key_bare_host_is_accepted(self):
         _known_hosts_home(self, [_known_hosts_line("127.0.0.1", self.server_key)])
         self.assertAccepted()
+
+    def test_refused_host_key_closes_socket(self):
+        _known_hosts_home(self, None)
+        self.assertRejected()
+        self.assertEqual(self.sock.fileno(), -1)
+
+    def test_failed_authentication_closes_socket(self):
+        _known_hosts_home(self, [_known_hosts_line("[127.0.0.1]:830", self.server_key)])
+        self.assertAccepted()
+        self.assertEqual(self.sock.fileno(), -1)
 
     def test_unknown_host_cb_can_accept(self):
         _known_hosts_home(self, None)

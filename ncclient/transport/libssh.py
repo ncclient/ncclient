@@ -164,6 +164,27 @@ class LibSSHSession(Session):
             sock = socket.fromfd(int(sock_fd), socket.AF_INET, socket.SOCK_STREAM)
             sock.settimeout(timeout)
 
+        # If connecting fails from here on, e.g. because the host key is
+        # refused, close the socket (and any channel) rather than leaking it.
+        self._socket = sock
+        try:
+            self._open_session(host, port, username, password, key_filename,
+                               key_base64, key_passphrase, allow_agent,
+                               hostkey_verify, hostkey_b64, unknown_host_cb)
+        except BaseException:
+            self._close_channel()
+            self._socket = None
+            raise
+
+        self._host = host
+        self._connected = True
+        self._post_connect()
+
+    def _open_session(self, host, port, username, password, key_filename,
+                      key_base64, key_passphrase, allow_agent, hostkey_verify,
+                      hostkey_b64, unknown_host_cb):
+        """Set up the libssh session on ``self._socket``: handshake, host key
+        verification, authentication and the NETCONF channel."""
         if not username:
             username = os.getenv("USER") or os.getenv("LOGNAME") or "root"
         if not username:
@@ -178,7 +199,7 @@ class LibSSHSession(Session):
         self._session.options_set(USER, username)
         self._session.options_set(KNOWNHOSTS, os.path.expanduser("~/.ssh/known_hosts"))
         self._session.options_set_port(port)
-        self._session.set_socket(sock)
+        self._session.set_socket(self._socket)
         try:
             self._session.connect()
         except LibSSHBaseError as e:
@@ -344,11 +365,6 @@ class LibSSHSession(Session):
                 raise SSHError(
                     f"Could not open NETCONF session on channel to {host}:{port}"
                 ) from e
-
-        self._host = host
-        self._socket = sock
-        self._connected = True
-        self._post_connect()
 
     def _send_ready(self):
         """
