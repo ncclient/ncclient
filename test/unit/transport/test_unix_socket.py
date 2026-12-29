@@ -1,7 +1,6 @@
 
 import sys
 import unittest
-import socket
 from ncclient.devices.junos import JunosDeviceHandler
 
 try:
@@ -19,13 +18,13 @@ PATH = '/tmp/test_socket.sock'
 class TestUnixSocket(unittest.TestCase):
 
     @unittest.skipIf(sys.platform.startswith('win'), "Skipping on Windows")
-    @patch('socket.socket.close')
-    def test_close_UnixSocket(self, mock_sock_close_fn):
+    def test_close_UnixSocket(self):
+        # Mock this session's socket only (see test_tls.py's test_close_tls).
         session = UnixSocketSession(MagicMock())
-        session._socket = socket.socket()
+        session._socket = mock_socket = MagicMock()
         session._connected = True
         session.close()
-        mock_sock_close_fn.assert_called_once_with()
+        mock_socket.close.assert_called_once_with()
         self.assertFalse(session.connected)
 
     @unittest.skipIf(sys.platform.startswith('win'), "Skipping on Windows")

@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-22.04
     strategy:
       matrix:
-        python-version: ['3.8.18', '3.9.20', '3.10.15', '3.11.10', '3.12.9', '3.13.2']
+        python-version: ['3.11.10', '3.12.9', '3.13.2', '3.14.11', '3.15.3']
     steps:
       - uses: actions/checkout@v7
         with:
@@ -30,6 +30,39 @@ jobs:
       - name: Run Check Scripts
         run: |
           pytest test --verbosity=3
+
+
+  check_linux_libssh:
+    # The libssh transport's end-to-end tests skip unless ssh-python is
+    # installed, so give them a job of their own. ssh-python has no 3.15
+    # wheels yet; use the newest version it supports.
+    runs-on: ubuntu-22.04
+    strategy:
+      matrix:
+        python-version: ['3.14.11']
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: 'recursive'
+
+      - name: Setup Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install Dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --only-binary ssh-python -e .[test,libssh]
+
+      - name: Check ssh-python is importable
+        # The end-to-end tests skip, rather than fail, without it.
+        run: |
+          python -c "import ssh.session, ncclient.transport.libssh"
+
+      - name: Run Check Scripts
+        run: |
+          pytest test --verbosity=3 -rs
 
 
   check_linux_coverage:
@@ -70,7 +103,7 @@ jobs:
     runs-on: windows-latest
     strategy:
       matrix:
-        python-version: ['3.11.9', '3.12.9', '3.13.2']
+        python-version: ['3.11.9', '3.12.9', '3.13.2', '3.14.11', '3.15.3']
     steps:
       - uses: actions/checkout@v7
         with:

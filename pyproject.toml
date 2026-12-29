@@ -21,19 +21,17 @@ keywords = ["NETCONF", "NETCONF Python client", "Juniper Optimization", "Cisco N
 classifiers = [
   "Development Status :: 5 - Production/Stable",
   "Programming Language :: Python :: 3",
-  "Programming Language :: Python :: 3.7",
-  "Programming Language :: Python :: 3.8",
-  "Programming Language :: Python :: 3.9",
-  "Programming Language :: Python :: 3.10",
   "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
   "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Programming Language :: Python :: 3.15",
   "Topic :: System :: Networking",
   "Intended Audience :: Developers",
   "Operating System :: OS Independent",
   "Topic :: Software Development :: Libraries :: Python Modules",
 ]
-requires-python = ">=3.7"
+requires-python = ">=3.11"
 dependencies = [
   "paramiko>=3.2.0",
   "lxml>=3.3.0",
@@ -50,7 +48,6 @@ libssh = ["ssh-python>=1.1.1"]
 test = [
   "pytest",
   "pytest-cov",
-  "mock; python_version < '3.6'",
 ]
 docs = [
   "sphinx",

@@ -45,7 +45,7 @@ by [Leonidas Poulopoulos (@leopoul)](http://ncclient.org) and Einar Nilsen-Nygaa
 
 ## Requirements
 
-* Python 2.7 or Python 3.5+
+* Python 3.11+
 * setuptools 0.6+
 * Paramiko 1.7+
 * lxml 3.3.0+

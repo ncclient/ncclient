@@ -16,7 +16,7 @@ Github:
 Requirements:
 ^^^^^^^^^^^^^
 
--  Python 2.7 or Python 3.4+
+-  Python 3.11+
 -  setuptools 0.6+
 -  Paramiko 1.7+
 -  lxml 3.3.0+
