@@ -1,0 +1,21 @@
+.github/workflows/check.yaml
+  s_a3de1311d496c0::t_4cb2f6c2239b50 35-67
+PREPARE_FOR_1_0_0.md
+  s_a3de1311d496c0::t_4cb2f6c2239b50 132
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7a7b8640754c4c153dcbaeefa410910ae870d287",
+  "prompts": {},
+  "sessions": {
+    "s_a3de1311d496c0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e7f462d0-83ca-4299-bd38-d650a9ca0d3e",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Einar Nilsen-Nygaard <einarnn@gmail.com>"
+    }
+  }
+}
