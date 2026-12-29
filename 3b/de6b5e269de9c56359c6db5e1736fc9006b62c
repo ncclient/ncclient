@@ -1,0 +1,53 @@
+test/unit/test_public_api.py
+  s_a3de1311d496c0::t_777ffec554f8d9 52,56,108
+docs/source/manager.rst
+  s_a3de1311d496c0::t_777ffec554f8d9 35,47-49
+  s_a3de1311d496c0::t_c905580e4fd805 50
+test/unit/operations/test_retrieve.py
+  s_a3de1311d496c0::t_83875381884a44 269-388
+  s_a3de1311d496c0::t_6c9fa6d183c96b 268
+test/unit/operations/test_utils.py
+  s_a3de1311d496c0::t_0ac426da3a7f2e 128
+ncclient/operations/third_party/sros/rpc.py
+  s_a3de1311d496c0::t_ffe9eba243ad3b 25-26,28
+test/integration/netopeer2/test_netopeer2.py
+  s_a3de1311d496c0::t_03035511b70d3e 186-188,192
+  s_a3de1311d496c0::t_538ca1804cb8ff 174
+  s_a3de1311d496c0::t_d2ac4e6ac1bded 127,129,134,139-156,159-160,162,168-170,172-173,179-180,184-185,208-209,211,213-214
+  s_a3de1311d496c0::t_affc2f0a893cdd 22,128,130-133,135-138,157-158,161,163-167,171,175-178,181-183,189-191,193-207,210,212
+  s_a3de1311d496c0::t_068d237170e0d6 126
+ncclient/operations/util.py
+  s_a3de1311d496c0::t_fe2ed51f78a5d6 20,76,83,90,98
+test/integration/netopeer2/nacm.xml
+  s_a3de1311d496c0::t_ae8d18ea383897 2-19
+docs/source/operations.rst
+  s_a3de1311d496c0::t_777ffec554f8d9 45-53,149-150
+  s_a3de1311d496c0::t_fe19aba8360a8e 151
+test/integration/netopeer2/Dockerfile
+  s_a3de1311d496c0::t_ae8d18ea383897 41
+ncclient/operations/__init__.py
+  s_a3de1311d496c0::t_777ffec554f8d9 20,41,62
+ncclient/operations/retrieve.py
+  s_a3de1311d496c0::t_259cd2a2614792 207-208,254-256,260
+  s_a3de1311d496c0::t_52fd627f0d0fef 15-16,102,107,177-199,202,204-205,209,211-214,216-217,219,221-222,224-226,228-231,233-234,236-246,248,250-252,257-259,261,263-264,266,271-275
+  s_a3de1311d496c0::t_f26b08eba58304 247,249,253,262,265,267
+  s_a3de1311d496c0::t_216db07f28e5ff 268,276
+examples/vendor/nokia/sros/get_data.py
+  s_a3de1311d496c0::t_6ebc80f699d90c 20
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3bde6b5e269de9c56359c6db5e1736fc9006b62c",
+  "prompts": {},
+  "sessions": {
+    "s_a3de1311d496c0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e7f462d0-83ca-4299-bd38-d650a9ca0d3e",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Einar Nilsen-Nygaard <einarnn@gmail.com>"
+    }
+  }
+}
