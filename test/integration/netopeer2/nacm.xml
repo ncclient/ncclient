@@ -1,0 +1,4 @@
+<nacm xmlns="urn:ietf:params:xml:ns:yang:ietf-netconf-acm">
+  <!-- Test server only: let the netconf user write (the default denies it). -->
+  <write-default>permit</write-default>
+</nacm>
