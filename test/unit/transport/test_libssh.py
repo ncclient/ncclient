@@ -9,8 +9,10 @@ imported against minimal stand-ins for the ``ssh`` package. The end-to-end
 regression test needs the real ssh-python and is skipped otherwise.
 """
 import base64
+import gc
 import importlib
 import importlib.util
+import io
 import os
 import shutil
 import socket
@@ -203,6 +205,20 @@ class TestLibSSHSessionThreading(unittest.TestCase):
         self.assertFalse(session.connected)
         self.assertIsNone(session._channel)
 
+    def test_close_join_is_bounded(self):
+        # A session thread that never exits must not hang close(), and the
+        # channel must stay with that thread rather than be closed from here.
+        channel = FakeChannel()
+        session = self._session(channel)
+        with mock.patch.object(session, "is_alive", return_value=True), \
+                mock.patch.object(session, "join") as mock_join, \
+                self.assertLogs("ncclient.transport.libssh", "WARNING") as logs:
+            session.close()
+        mock_join.assert_called_once_with(libssh.LibSSHSession._CLOSE_JOIN_TIMEOUT)
+        self.assertIn("still running", logs.output[0])
+        self.assertFalse(channel.closed)
+        self.assertFalse(session.connected)
+
     def test_close_is_idempotent(self):
         session = self._session(FakeChannel())
         self._bounded(session.close)
@@ -257,16 +273,17 @@ class TestLibSSHSessionConnect(unittest.TestCase):
     like the paramiko transport does, instead of leaking ssh-python exceptions.
     """
 
-    def _connect(self, side_effect):
+    def _connect(self, side_effect, **kwargs):
         sock, peer = socket.socketpair()
         self.addCleanup(sock.close)
         self.addCleanup(peer.close)
+        self.sock = sock
         session = libssh.LibSSHSession(DefaultDeviceHandler())
         with mock.patch.object(libssh, "LSession") as mock_session_cls:
             mock_session_cls.return_value.connect.side_effect = side_effect
             with self.assertRaises(libssh.SSHError) as ctx:
                 session.connect(host="127.0.0.1", username="user",
-                                sock=sock, hostkey_verify=False)
+                                sock=sock, hostkey_verify=False, **kwargs)
         return ctx.exception
 
     def test_connect_handshake_failure_is_wrapped(self):
@@ -275,6 +292,28 @@ class TestLibSSHSessionConnect(unittest.TestCase):
         self.assertIn("Negotiation failed", str(wrapped))
         self.assertIn("boom", str(wrapped))
         self.assertIs(wrapped.__cause__, error)
+
+    def test_handshake_failure_closes_socket(self):
+        self._connect(libssh.LibSSHError("boom"))
+        self.assertEqual(self.sock.fileno(), -1)
+
+    def test_unsupported_argument_warning(self):
+        with self.assertLogs("ncclient.transport.libssh", "WARNING") as logs:
+            self._connect(libssh.LibSSHError("boom"), look_for_keys=False)
+        self.assertIn("Argument 'look_for_keys' is not supported.", logs.output[0])
+
+    def test_connect_with_sock_fd_prints_nothing(self):
+        sock, peer = socket.socketpair()
+        self.addCleanup(sock.close)
+        self.addCleanup(peer.close)
+        session = libssh.LibSSHSession(DefaultDeviceHandler())
+        with mock.patch.object(libssh, "LSession") as mock_session_cls, \
+                mock.patch("sys.stdout", new_callable=io.StringIO) as stdout:
+            mock_session_cls.return_value.connect.side_effect = libssh.LibSSHError("boom")
+            with self.assertRaises(libssh.SSHError):
+                session.connect(host="127.0.0.1", username="user",
+                                sock_fd=sock.fileno(), hostkey_verify=False)
+        self.assertEqual(stdout.getvalue(), "")
 
     def test_connect_handshake_eof_is_wrapped(self):
         # EOF is a sibling of ssh.exceptions.SSHError, not a subclass, yet a
@@ -327,6 +366,7 @@ class TestLibSSHHostKeyVerification(unittest.TestCase):
         sock, peer = socket.socketpair()
         self.addCleanup(sock.close)
         self.addCleanup(peer.close)
+        self.sock = sock
         session = libssh.LibSSHSession(DefaultDeviceHandler())
         with mock.patch.object(libssh, "LSession") as mock_session_cls:
             lsession = mock_session_cls.return_value
@@ -374,6 +414,16 @@ class TestLibSSHHostKeyVerification(unittest.TestCase):
     def test_matching_key_bare_host_is_accepted(self):
         _known_hosts_home(self, [_known_hosts_line("127.0.0.1", self.server_key)])
         self.assertAccepted()
+
+    def test_refused_host_key_closes_socket(self):
+        _known_hosts_home(self, None)
+        self.assertRejected()
+        self.assertEqual(self.sock.fileno(), -1)
+
+    def test_failed_authentication_closes_socket(self):
+        _known_hosts_home(self, [_known_hosts_line("[127.0.0.1]:830", self.server_key)])
+        self.assertAccepted()
+        self.assertEqual(self.sock.fileno(), -1)
 
     def test_unknown_host_cb_can_accept(self):
         _known_hosts_home(self, None)
@@ -434,10 +484,8 @@ class TestLibSSHHostKeyVerificationEndToEnd(unittest.TestCase):
 
     DEADLINE = 60
 
-    def _connect(self, known_hosts):
-        """Connect with hostkey_verify=True; *known_hosts* maps the server key to lines."""
-        from ncclient import manager
-
+    def _start_server(self, known_hosts):
+        """Start the test server; *known_hosts* maps its port and key to lines. Returns the port."""
         server_script = os.path.join(os.path.dirname(__file__), "libssh_netconf_server.py")
         server = subprocess.Popen([sys.executable, server_script], stdout=subprocess.PIPE)
         self.addCleanup(server.stdout.close)
@@ -446,7 +494,13 @@ class TestLibSSHHostKeyVerificationEndToEnd(unittest.TestCase):
         port = int(server.stdout.readline())
         server_key = paramiko.RSAKey(data=base64.b64decode(server.stdout.readline()))
         _known_hosts_home(self, known_hosts(port, server_key))
+        return port
 
+    def _connect(self, known_hosts):
+        """Connect with hostkey_verify=True; *known_hosts* maps the server key to lines."""
+        from ncclient import manager
+
+        port = self._start_server(known_hosts)
         result = {}
 
         def client():
@@ -473,6 +527,41 @@ class TestLibSSHHostKeyVerificationEndToEnd(unittest.TestCase):
         result = self._connect(
             lambda port, key: [_known_hosts_line("[127.0.0.1]:%d" % port, other)])
         self.assertIsInstance(result.get("error"), libssh.SSHUnknownHostError, result)
+
+    def assertDoesNotCloseReusedDescriptor(self, use_session):
+        """libssh closes the descriptor it was given when its session is freed.
+        If that were the descriptor ncclient's socket owns, and ncclient had
+        already closed it, an unrelated socket that has since reused the
+        number would be closed under its owner.
+        """
+        session = libssh.LibSSHSession(DefaultDeviceHandler())
+        use_session(session)
+        bystander = socket.socket()  # reuses the lowest free descriptor number
+        self.addCleanup(bystander.close)
+        del session
+        gc.collect()
+        os.fstat(bystander.fileno())  # raises EBADF if libssh closed it
+
+    def test_refused_connection_does_not_close_reused_descriptor(self):
+        port = self._start_server(lambda port, key: None)
+
+        def refused(session):
+            with self.assertRaises(libssh.SSHUnknownHostError):
+                session.connect(host="127.0.0.1", port=port, username="user",
+                                password="password", hostkey_verify=True, allow_agent=False)
+
+        self.assertDoesNotCloseReusedDescriptor(refused)
+
+    def test_closed_session_does_not_close_reused_descriptor(self):
+        port = self._start_server(
+            lambda port, key: [_known_hosts_line("[127.0.0.1]:%d" % port, key)])
+
+        def connect_and_close(session):
+            session.connect(host="127.0.0.1", port=port, username="user",
+                            password="password", hostkey_verify=True, allow_agent=False)
+            session.close()
+
+        self.assertDoesNotCloseReusedDescriptor(connect_and_close)
 
     def test_known_key_connects(self):
         result = self._connect(

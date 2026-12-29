@@ -12,13 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-__version__ = (0,6,12)
-
 import logging
-import sys
-
-if sys.version_info < (3, 5):
-    raise RuntimeError('You need Python 3.5+ for this module.')
 
 class NCClientError(Exception):
     "Base type for all NCClient errors"

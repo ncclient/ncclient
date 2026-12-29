@@ -81,23 +81,31 @@ relying on deliberately.
       so #394's hang is still possible. Bound the total wait and log if the thread is still alive.
 - [x] **#561:** add `logging.getLogger('ncclient').addHandler(logging.NullHandler())` in `ncclient/__init__.py`,
       so apps without logging configured stop getting paramiko errors on stderr.
+- [x] **Unbounded libssh close join.** `LibSSHSession.close()` called `join()` with no timeout, the same hang as
+      SSH's. Now bounded at 60 s with a warning; the channel stays with the session thread, since libssh isn't
+      thread-safe.
 
 ### 1.5 Small bug fixes
 
-- [ ] libssh: missing quote in the unsupported-argument warning (`transport/libssh.py:136`).
-- [ ] libssh: stray `print(sock_fd)` in `connect()` (`transport/libssh.py:164`).
-- [ ] libssh: `connect()` leaks its TCP socket when it refuses a host key (raises `SSHUnknownHostError` without
+- [x] libssh: missing quote in the unsupported-argument warning (`transport/libssh.py:136`).
+- [x] libssh: stray `print(sock_fd)` in `connect()` (`transport/libssh.py:164`).
+- [x] libssh: `connect()` leaks its TCP socket when it refuses a host key (raises `SSHUnknownHostError` without
       closing it).
+      Fixing it exposed that libssh and ncclient both closed the same descriptor (libssh closes it when a connected
+      session is freed), which could close an unrelated socket that had reused the number. libssh now gets a
+      duplicate of its own.
 - [x] Flaky `test_tls.py::TestTLS::test_close_tls`: `@patch('socket.socket.close')` patches every thread's
       sockets, so leftover threads from earlier tests count too. Patch `session._socket` instead.
       `test_unix_socket.py` has the same pattern.
 
 ### 1.6 Free cleanups (dead code, not API)
 
-- [ ] `ncclient/__init__.py`: remove the dead `__version__ = (0,6,12)` and the Python 3.5 check.
-- [ ] Remove the `selectors2` fallbacks (`transport/session.py`, `transport/parser.py`, `transport/ssh.py`) and the
-      `urlparse` fallback (`operations/util.py`).
-- [ ] Remove the `mock; python_version < '3.6'` test extra from `pyproject.toml`.
+- [x] `ncclient/__init__.py`: remove the dead `__version__ = (0,6,12)` and the Python 3.5 check.
+- [x] Remove the `selectors2` fallbacks (`transport/session.py`, `transport/parser.py`, `transport/ssh.py`) and the
+      `urlparse` fallback (`operations/util.py`). `parser.py` and `ssh.py` never used `selectors`, so the import went.
+- [x] Remove the `mock; python_version < '3.6'` test extra from `pyproject.toml` (and `requirements-test.txt`),
+      and the `sys.version_info < (3, 6)` skip in `test_tls.py`. Left alone: 16 test files still have unreachable
+      `from mock import` / `selectors2` import fallbacks, and the skipped `test_run_send_py2` patches `selectors2`.
 
 ### 1.7 Documentation (the bulk of 0.9)
 
@@ -143,8 +151,9 @@ relying on deliberately.
       pre-release. `release-test.yaml` still publishes them to TestPyPI as well; drop it if that's no longer
       useful.
 - [ ] Add a tag ruleset allowing only `v<semver>` tags, so a `V0.8.0` can't happen again.
-- [ ] Confirm Read the Docs builds automatically on push and on new tags. If not, reconnect the GitHub integration
-      and add an automation rule activating tags that match `v*.*.*`.
+- [ ] Confirm Read the Docs builds automatically on push and on new tags. Push: confirmed (`latest` rebuilt within
+      seconds of the #693 and #694 merges). Tags: check that `v0.9.0rc1` gets activated and built; if not, add an
+      automation rule activating tags that match `v*.*.*`.
 
 ### 1.9 Old open PRs
 

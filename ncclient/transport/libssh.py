@@ -70,6 +70,9 @@ class LibSSHSession(Session):
     logger: SessionLoggerAdapter
     parser: DefaultXMLParser
 
+    # Seconds close() waits for the session thread to exit.
+    _CLOSE_JOIN_TIMEOUT = 60
+
     def __init__(self, device_handler):
         capabilities = Capabilities(device_handler.get_capabilities())
         Session.__init__(self, capabilities)
@@ -133,7 +136,7 @@ class LibSSHSession(Session):
         """
         # not supported warnings
         for arg in kwargs.keys():
-            self.logger.warning(f"Argument '{arg} is not supported.")
+            self.logger.warning(f"Argument '{arg}' is not supported.")
 
         if not (host or sock_fd or sock):
             raise SSHError("Missing host, socket or socket fd")
@@ -161,10 +164,30 @@ class LibSSHSession(Session):
                 raise SSHError(f"Could not open socket to {host}:{port}")
 
         elif sock_fd is not None:
-            print(sock_fd)
             sock = socket.fromfd(int(sock_fd), socket.AF_INET, socket.SOCK_STREAM)
             sock.settimeout(timeout)
 
+        # If connecting fails from here on, e.g. because the host key is
+        # refused, close the socket (and any channel) rather than leaking it.
+        self._socket = sock
+        try:
+            self._open_session(host, port, username, password, key_filename,
+                               key_base64, key_passphrase, allow_agent,
+                               hostkey_verify, hostkey_b64, unknown_host_cb)
+        except BaseException:
+            self._close_channel()
+            self._socket = None
+            raise
+
+        self._host = host
+        self._connected = True
+        self._post_connect()
+
+    def _open_session(self, host, port, username, password, key_filename,
+                      key_base64, key_passphrase, allow_agent, hostkey_verify,
+                      hostkey_b64, unknown_host_cb):
+        """Set up the libssh session on ``self._socket``: handshake, host key
+        verification, authentication and the NETCONF channel."""
         if not username:
             username = os.getenv("USER") or os.getenv("LOGNAME") or "root"
         if not username:
@@ -179,7 +202,11 @@ class LibSSHSession(Session):
         self._session.options_set(USER, username)
         self._session.options_set(KNOWNHOSTS, os.path.expanduser("~/.ssh/known_hosts"))
         self._session.options_set_port(port)
-        self._session.set_socket(sock)
+        # libssh closes the descriptor it is given: when a failed handshake
+        # ends, or when a connected session is freed. Give it a duplicate of
+        # its own, so it never closes the one self._socket owns (or, once
+        # that is closed, an unrelated socket that has reused the number).
+        self._session.set_socket(self._socket.dup().detach())
         try:
             self._session.connect()
         except LibSSHBaseError as e:
@@ -346,11 +373,6 @@ class LibSSHSession(Session):
                     f"Could not open NETCONF session on channel to {host}:{port}"
                 ) from e
 
-        self._host = host
-        self._socket = sock
-        self._connected = True
-        self._post_connect()
-
     def _send_ready(self):
         """
         Check if the session is ready to send data.
@@ -453,6 +475,10 @@ class LibSSHSession(Session):
                     channel.close()
             except (LibSSHEOF, LibSSHError):
                 self.logger.debug("Error closing channel", exc_info=True)
+        # Free the libssh session now, closing its duplicate of the socket
+        # (see _open_session()), rather than whenever it is garbage collected.
+        del channel
+        self._session = None
         if self._socket is not None:
             self._socket.close()
 
@@ -468,7 +494,14 @@ class LibSSHSession(Session):
         if self is not threading.current_thread():
             if self.is_alive():
                 # The session thread closes the channel on its way out.
-                self.join()
+                self.join(self._CLOSE_JOIN_TIMEOUT)
+                if self.is_alive():
+                    # Don't close the channel from this thread: the libssh
+                    # session isn't thread-safe. The session thread still
+                    # closes it if it ever exits.
+                    self.logger.warning(
+                        "session thread still running %ss after close(); not waiting any longer",
+                        self._CLOSE_JOIN_TIMEOUT)
             else:
                 # The session thread was never started or has already exited.
                 self._close_channel()

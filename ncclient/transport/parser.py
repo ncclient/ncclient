@@ -17,11 +17,6 @@ import os
 import sys
 import re
 
-try:
-    import selectors
-except ImportError:
-    import selectors2 as selectors
-
 from io import BytesIO as StringIO
 from xml.sax.handler import ContentHandler
 
