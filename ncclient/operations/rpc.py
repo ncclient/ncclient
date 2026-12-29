@@ -41,11 +41,11 @@ class RPCError(OperationError):
 
     def __init__(self, raw, errs=None):
         self._raw = raw
+        for attr in RPCError.tag_to_attr.values():
+            setattr(self, attr, None)
         if errs is None:
             # Single RPCError
             self._errlist = None
-            for attr in RPCError.tag_to_attr.values():
-                setattr(self, attr, None)
             for subele in raw:
                 attr = RPCError.tag_to_attr.get(subele.tag, None)
                 if attr is not None:
@@ -73,8 +73,7 @@ class RPCError(OperationError):
             self._severity = 'warning'
             self._message = "\n".join(["%s: %s" %(err['severity'].strip(), err['message'].strip()) for err in errlist])
             self.errors = errs
-            has_error = filter(lambda higherr: higherr['severity'] == 'error', errlist)
-            if has_error:
+            if any(err['severity'].strip() == 'error' for err in errlist):
                 self._severity = 'error'
             OperationError.__init__(self, self.message)
 
