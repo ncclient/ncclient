@@ -1,0 +1,51 @@
+examples/vendor/nokia/sros/get_config.py
+  s_a3de1311d496c0::t_91cedbdde258a9 8-9,14-15
+examples/vendor/nokia/sros/get_data.py
+  s_a3de1311d496c0::t_0e6322f27882dc 1-73
+examples/vendor/nokia/sros/md_cli_raw_command.py
+  s_a3de1311d496c0::t_d6cb57581f6cf0 11-12,16-17
+ncclient/_types.py
+  s_a3de1311d496c0::t_c76042f089195c 1-43
+ncclient/devices/sros.py
+  s_a3de1311d496c0::t_9a72a460c1dc7f 2,51
+ncclient/manager.py
+  s_a3de1311d496c0::t_539c9fbd58bcb9 35
+ncclient/namespaces.py
+  s_a3de1311d496c0::t_b1bf81357791dd 1-37
+ncclient/operations/__init__.py
+  s_a3de1311d496c0::t_59a0e3a62a854d 20,37
+ncclient/operations/retrieve.py
+  s_a3de1311d496c0::t_ce4c69ea2ee7e3 15-17,27-29,174-308
+ncclient/operations/third_party/sros/rpc.py
+  s_a3de1311d496c0::t_db627c462be807 4-5,20,24-67,70-82
+ncclient/operations/util.py
+  s_a3de1311d496c0::t_91b5c5478fc59a 17-18,50-65,69-70,74-79,81-86,88-91,96-99
+ncclient/xml_.py
+  s_a3de1311d496c0::t_0aa75823000ebb 30,283,320-321
+test/unit/devices/test_sros.py
+  s_a3de1311d496c0::t_20e0809df961e8 5,44
+test/unit/operations/test_retrieve.py
+  s_a3de1311d496c0::t_9486555aa61505 10-13,15,18-19,118-346
+test/unit/operations/test_utils.py
+  s_a3de1311d496c0::t_6a9bad6914a183 90
+test/unit/operations/third_party/sros/test_rpc.py
+  s_a3de1311d496c0::t_c229c1e6da8d34 10-12,19-38
+test/unit/test_public_api.py
+  s_a3de1311d496c0::t_34295838b10502 51,107-108
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f6c7010ad73a2075672836597117788bb5a795b5",
+  "prompts": {},
+  "sessions": {
+    "s_a3de1311d496c0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e7f462d0-83ca-4299-bd38-d650a9ca0d3e",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Einar Nilsen-Nygaard <einarnn@gmail.com>"
+    }
+  }
+}
