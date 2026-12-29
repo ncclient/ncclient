@@ -42,6 +42,15 @@ Retrieval
     :show-inheritance:
     :members: data, data_ele, data_xml
 
+.. autoclass:: GetData
+    :members: request
+    :show-inheritance:
+
+    .. autoattribute:: REPLY_CLS
+
+.. autoclass:: GetDataReply
+    :show-inheritance:
+
 .. autoclass:: Dispatch
     :members: request
     :show-inheritance:
@@ -135,5 +144,8 @@ Exceptions
     :show-inheritance:
 
 .. autoexception:: TimeoutExpiredError
+    :show-inheritance:
+
+.. autoexception:: GetDataError
     :show-inheritance:
 

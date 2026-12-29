@@ -1,6 +1,8 @@
 from ncclient.operations import OperationError
 from ncclient.xml_ import *
 
+from ncclient.namespaces import Nokia
+from ncclient.operations.retrieve import GetData
 from ncclient.operations.rpc import RPC
 
 def global_operations(node):
@@ -15,12 +17,31 @@ def global_operations(node):
         represents the caller supplied initial node.
     """
     parent, child = yang_action('global-operations',
-            attrs={'xmlns': SROS_GLOBAL_OPS_NS})
+            attrs={'xmlns': Nokia.nsmap['oper-global']})
     ele = sub_ele(child, node)
     return (parent, ele)
 
+class SrosGetData(GetData):
+    """*get-data* for SR OS, which takes the datastore name without the
+    ``ds:`` prefix of its ietf-datastores identity."""
+
+    _DATASTORE_PREFIX = False
+
 class MdCliRawCommand(RPC):
     def request(self, command=None):
+        """Construct the request for the <md-cli-raw-command> RPC
+
+        Marshal an SR OS MD-CLI command over NETCONF.  The returned
+        results will be the raw CLI output encapsulated within XML
+        elements for deserialization.
+
+        Args:
+            command: A string value representing an MD-CLI command to
+                be invoked
+        Returns:
+            An ncclient.xml_.NCElement object representing the
+            serialized NETCONF RPC request.
+        """
         node, raw_cmd_node = global_operations('md-cli-raw-command')
         sub_ele(raw_cmd_node, 'md-cli-input-line').text = command
         self._huge_tree = True

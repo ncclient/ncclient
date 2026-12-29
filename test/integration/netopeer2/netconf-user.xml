@@ -1,0 +1,23 @@
+<netconf-server xmlns="urn:ietf:params:xml:ns:yang:ietf-netconf-server">
+  <listen>
+    <endpoints>
+      <endpoint>
+        <name>default-ssh</name>
+        <ssh>
+          <ssh-server-parameters>
+            <client-authentication>
+              <users>
+                <user>
+                  <name>netconf</name>
+                  <password>
+                    <hashed-password>$0$netconf</hashed-password>
+                  </password>
+                </user>
+              </users>
+            </client-authentication>
+          </ssh-server-parameters>
+        </ssh>
+      </endpoint>
+    </endpoints>
+  </listen>
+</netconf-server>

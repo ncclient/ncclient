@@ -17,7 +17,7 @@ from ncclient.operations.rpc import RPC, RPCReply, RPCError, RaiseMode, GenericR
 
 # rfc4741 ops
 
-from ncclient.operations.retrieve import Get, GetConfig, GetSchema, GetReply, GetSchemaReply, Dispatch, WithDefaultsError
+from ncclient.operations.retrieve import Get, GetConfig, GetData, GetSchema, GetReply, GetDataReply, GetSchemaReply, Dispatch, WithDefaultsError, GetDataError
 from ncclient.operations.edit import EditConfig, CopyConfig, DeleteConfig, Validate, Commit, DiscardChanges, CancelCommit
 from ncclient.operations.session import CloseSession, KillSession
 from ncclient.operations.lock import Lock, Unlock, LockContext
@@ -34,9 +34,11 @@ __all__ = [
     'GenericRPC',
     'Get',
     'GetConfig',
+    'GetData',
     'GetSchema',
     'Dispatch',
     'GetReply',
+    'GetDataReply',
     'EditConfig',
     'CopyConfig',
     'Validate',
@@ -57,4 +59,5 @@ __all__ = [
     'TimeoutExpiredError',
     'MissingCapabilityError',
     'WithDefaultsError',
+    'GetDataError',
 ]

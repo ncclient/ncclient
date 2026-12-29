@@ -12,6 +12,11 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+import enum
+
+from ncclient._types import Datastore
+from ncclient._types import Origin
+from ncclient.namespaces import IETF
 from ncclient.operations.errors import OperationError
 from ncclient.operations.rpc import RPC, RPCReply
 
@@ -20,6 +25,9 @@ from lxml import etree
 
 from ncclient.operations import util
 
+
+class GetDataError(OperationError):
+    """Generic error class returned from invalid GetData requests"""
 
 class WithDefaultsError(OperationError):
 
@@ -91,12 +99,12 @@ class Get(RPC):
         return self._request(node)
 
 
-def _append_with_defaults_mode(node, mode, capabilities):
+def _append_with_defaults_mode(node, mode, capabilities, ns=NETCONF_WITH_DEFAULTS_NS):
     _validate_with_defaults_mode(mode, capabilities)
     with_defaults_element = sub_ele_ns(
         node,
         "with-defaults",
-        NETCONF_WITH_DEFAULTS_NS,
+        ns,
     )
     with_defaults_element.text = mode
 
@@ -164,6 +172,108 @@ class GetConfig(RPC):
                 self._session.server_capabilities,
             )
         return self._request(node)
+
+
+class GetDataReply(GetReply):
+
+    """Adds attributes for the *data* element of a *get-data* reply."""
+
+    def _parsing_hook(self, root):
+        self._data = None
+        if not self._errors:
+            # RFC 8526 puts <data> in the ietf-netconf-nmda namespace; accept
+            # the base namespace too, for servers that get it wrong.
+            self._data = root.find(qualify("data", IETF.nsmap["ncds"]))
+            if self._data is None:
+                self._data = root.find(qualify("data"))
+
+
+def _get_data_name(value, choices, what):
+    """Return the name of *value*, a string or `ncclient._types` enum, if it's in *choices*."""
+    if isinstance(value, enum.Enum):
+        value = value.name.lower().replace("_", "-")
+    if value not in choices:
+        raise GetDataError("Invalid %s %r; must be one of: %s" % (what, value, ", ".join(choices)))
+    return value
+
+
+class GetData(RPC):
+
+    """The *get-data* RPC (:rfc:`8526`), for servers that support NMDA (:rfc:`8342`)."""
+
+    REPLY_CLS = GetDataReply
+    """See :class:`GetDataReply`."""
+
+    # Send the datastore as the identity "ds:running", as RFC 8526 requires,
+    # rather than as just "running".
+    _DATASTORE_PREFIX = True
+
+    def request(self, datastore, filter=None, config_filter=None, origin_filters=None,
+                negated_origin_filters=None, max_depth=None, with_origin=False,
+                with_defaults=None):
+        """Retrieve data from an NMDA datastore.
+
+        *datastore* is the name of the datastore: ``running``, ``candidate``, ``startup``,
+        ``intended`` or ``operational``.
+
+        *filter* specifies the portion of the data to retrieve, as for :meth:`Get.request`
+
+        *config_filter* ``True`` retrieves only configuration (``config true``) nodes and
+        ``False`` only state (``config false``) nodes; by default, both are retrieved
+
+        *origin_filters* or *negated_origin_filters* is a list of origins (``intended``,
+        ``dynamic``, ``system``, ``learned``, ``default`` or ``unknown``): retrieve only nodes
+        with, or without, one of them. Only for the ``operational`` datastore.
+
+        *max_depth* limits the number of levels of the data tree retrieved, from 1 to 65535
+
+        *with_origin* annotates the data retrieved with its origin. Only for the
+        ``operational`` datastore.
+
+        *with_defaults* defines an explicit method of retrieving default values (see
+        :rfc:`6243`)
+
+        :seealso: :ref:`filter_params`"""
+        datastore = _get_data_name(datastore, [d.name.lower() for d in Datastore], "datastore")
+        origins = [o.name.lower() for o in Origin]
+        if max_depth is not None and (type(max_depth) is not int or not 1 <= max_depth <= 65535):
+            raise GetDataError("Invalid max_depth %r; must be an int from 1 to 65535" % (max_depth,))
+
+        ncds = IETF.nsmap["ncds"]
+        node = etree.Element(qualify("get-data", ncds), nsmap={None: ncds})
+        if self._DATASTORE_PREFIX:
+            ds = sub_ele_ns(node, "datastore", ncds, nsmap={"ds": IETF.nsmap["ds"]})
+            ds.text = "ds:" + datastore
+        else:
+            sub_ele_ns(node, "datastore", ncds).text = datastore
+        if filter is not None:
+            node.append(util.build_filter(filter, capcheck=self._assert, nmda=True))
+        if config_filter is not None:
+            sub_ele_ns(node, "config-filter", ncds).text = "true" if config_filter else "false"
+        for name, tag, values in (
+                ("origin_filters", "origin-filter", origin_filters),
+                ("negated_origin_filters", "negated-origin-filter", negated_origin_filters)):
+            if values is None:
+                continue
+            if isinstance(values, (str, enum.Enum)):
+                raise GetDataError("%s must be a list of origins" % name)
+            for value in values:
+                sub_ele_ns(node, tag, ncds, nsmap={"or": IETF.nsmap["or"]}).text = (
+                    "or:" + _get_data_name(value, origins, "origin"))
+        if max_depth is not None:
+            sub_ele_ns(node, "max-depth", ncds).text = str(max_depth)
+        if with_origin:
+            sub_ele_ns(node, "with-origin", ncds)
+        if with_defaults is not None:
+            self._assert(":with-defaults")
+            if isinstance(with_defaults, enum.Enum):
+                with_defaults = with_defaults.name.lower().replace("_", "-")
+            # Not NETCONF_WITH_DEFAULTS_NS: get-data uses the grouping, so the
+            # leaf is in ietf-netconf-nmda's namespace.
+            _append_with_defaults_mode(node, with_defaults, self._session.server_capabilities,
+                                       ns=ncds)
+        return self._request(node)
+
 
 class GetSchema(RPC):
 
