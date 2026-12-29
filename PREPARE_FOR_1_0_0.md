@@ -124,7 +124,7 @@ relying on deliberately.
 
 ### 1.8 CI, packaging and release process
 
-- [ ] **DECIDED: the Python floor is `>=3.11` from 0.9.0.** Set `requires-python = ">=3.11"`, update the
+- [x] **DECIDED: the Python floor is `>=3.11` from 0.9.0.** Set `requires-python = ">=3.11"`, update the
       classifiers and the README requirement lines, and drop 3.8–3.10 from CI. 3.8, 3.9 and 3.10 are end-of-life.
       Dropping Pythons isn't an API break: pip won't install 0.9.0 on an older interpreter, and those users stay
       on 0.8.x.
