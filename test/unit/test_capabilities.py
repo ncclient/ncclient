@@ -15,6 +15,16 @@ class TestCapabilities(unittest.TestCase):
             self.assertNotIn(":candidate", capabilities)
             self.assertNotIn(":base", capabilities)
 
+    def test_truncated_uri_mixed_with_valid_ones(self):
+        capabilities = Capabilities([
+            "urn:ietf:params:netconf:capability:candidate",
+            "urn:ietf:params:netconf:capability:writable-running:1.0",
+            "urn:ietf:params:netconf:base:1.0",
+        ])
+        self.assertIn(":writable-running", capabilities)
+        self.assertIn(":base", capabilities)
+        self.assertNotIn(":candidate", capabilities)
+
     def test_well_formed_capability_abbreviations_still_match(self):
         capabilities = Capabilities([
             "urn:ietf:params:netconf:base:1.0",
