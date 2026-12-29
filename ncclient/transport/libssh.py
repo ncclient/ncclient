@@ -199,7 +199,11 @@ class LibSSHSession(Session):
         self._session.options_set(USER, username)
         self._session.options_set(KNOWNHOSTS, os.path.expanduser("~/.ssh/known_hosts"))
         self._session.options_set_port(port)
-        self._session.set_socket(self._socket)
+        # libssh closes the descriptor it is given: when a failed handshake
+        # ends, or when a connected session is freed. Give it a duplicate of
+        # its own, so it never closes the one self._socket owns (or, once
+        # that is closed, an unrelated socket that has reused the number).
+        self._session.set_socket(self._socket.dup().detach())
         try:
             self._session.connect()
         except LibSSHBaseError as e:
@@ -468,6 +472,10 @@ class LibSSHSession(Session):
                     channel.close()
             except (LibSSHEOF, LibSSHError):
                 self.logger.debug("Error closing channel", exc_info=True)
+        # Free the libssh session now, closing its duplicate of the socket
+        # (see _open_session()), rather than whenever it is garbage collected.
+        del channel
+        self._session = None
         if self._socket is not None:
             self._socket.close()
 

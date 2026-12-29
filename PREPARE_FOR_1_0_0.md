@@ -88,6 +88,9 @@ relying on deliberately.
 - [x] libssh: stray `print(sock_fd)` in `connect()` (`transport/libssh.py:164`).
 - [x] libssh: `connect()` leaks its TCP socket when it refuses a host key (raises `SSHUnknownHostError` without
       closing it).
+      Fixing it exposed that libssh and ncclient both closed the same descriptor (libssh closes it when a connected
+      session is freed), which could close an unrelated socket that had reused the number. libssh now gets a
+      duplicate of its own.
 - [x] Flaky `test_tls.py::TestTLS::test_close_tls`: `@patch('socket.socket.close')` patches every thread's
       sockets, so leftover threads from earlier tests count too. Patch `session._socket` instead.
       `test_unix_socket.py` has the same pattern.

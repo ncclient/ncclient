@@ -9,6 +9,7 @@ imported against minimal stand-ins for the ``ssh`` package. The end-to-end
 regression test needs the real ssh-python and is skipped otherwise.
 """
 import base64
+import gc
 import importlib
 import importlib.util
 import io
@@ -469,10 +470,8 @@ class TestLibSSHHostKeyVerificationEndToEnd(unittest.TestCase):
 
     DEADLINE = 60
 
-    def _connect(self, known_hosts):
-        """Connect with hostkey_verify=True; *known_hosts* maps the server key to lines."""
-        from ncclient import manager
-
+    def _start_server(self, known_hosts):
+        """Start the test server; *known_hosts* maps its port and key to lines. Returns the port."""
         server_script = os.path.join(os.path.dirname(__file__), "libssh_netconf_server.py")
         server = subprocess.Popen([sys.executable, server_script], stdout=subprocess.PIPE)
         self.addCleanup(server.stdout.close)
@@ -481,7 +480,13 @@ class TestLibSSHHostKeyVerificationEndToEnd(unittest.TestCase):
         port = int(server.stdout.readline())
         server_key = paramiko.RSAKey(data=base64.b64decode(server.stdout.readline()))
         _known_hosts_home(self, known_hosts(port, server_key))
+        return port
 
+    def _connect(self, known_hosts):
+        """Connect with hostkey_verify=True; *known_hosts* maps the server key to lines."""
+        from ncclient import manager
+
+        port = self._start_server(known_hosts)
         result = {}
 
         def client():
@@ -508,6 +513,41 @@ class TestLibSSHHostKeyVerificationEndToEnd(unittest.TestCase):
         result = self._connect(
             lambda port, key: [_known_hosts_line("[127.0.0.1]:%d" % port, other)])
         self.assertIsInstance(result.get("error"), libssh.SSHUnknownHostError, result)
+
+    def assertDoesNotCloseReusedDescriptor(self, use_session):
+        """libssh closes the descriptor it was given when its session is freed.
+        If that were the descriptor ncclient's socket owns, and ncclient had
+        already closed it, an unrelated socket that has since reused the
+        number would be closed under its owner.
+        """
+        session = libssh.LibSSHSession(DefaultDeviceHandler())
+        use_session(session)
+        bystander = socket.socket()  # reuses the lowest free descriptor number
+        self.addCleanup(bystander.close)
+        del session
+        gc.collect()
+        os.fstat(bystander.fileno())  # raises EBADF if libssh closed it
+
+    def test_refused_connection_does_not_close_reused_descriptor(self):
+        port = self._start_server(lambda port, key: None)
+
+        def refused(session):
+            with self.assertRaises(libssh.SSHUnknownHostError):
+                session.connect(host="127.0.0.1", port=port, username="user",
+                                password="password", hostkey_verify=True, allow_agent=False)
+
+        self.assertDoesNotCloseReusedDescriptor(refused)
+
+    def test_closed_session_does_not_close_reused_descriptor(self):
+        port = self._start_server(
+            lambda port, key: [_known_hosts_line("[127.0.0.1]:%d" % port, key)])
+
+        def connect_and_close(session):
+            session.connect(host="127.0.0.1", port=port, username="user",
+                            password="password", hostkey_verify=True, allow_agent=False)
+            session.close()
+
+        self.assertDoesNotCloseReusedDescriptor(connect_and_close)
 
     def test_known_key_connects(self):
         result = self._connect(
