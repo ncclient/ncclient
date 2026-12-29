@@ -341,6 +341,28 @@ class TestRPC(unittest.TestCase):
         self.assertEqual("missing element error", errs[1].message)
         self.assertIn("<bad-element>system2</bad-element>", errs[1].info)
 
+    def test_rpc_rpcerror_multiple_errors_severity(self):
+        '''The severity is "error" only if one of the errors has it'''
+        error = RPCError(to_ele(xml6))
+        warning = RPCError(to_ele(xml6.replace(
+            "<error-severity>error<", "<error-severity>warning<")))
+        self.assertEqual("warning", warning.severity)
+
+        for errs, severity in (
+                ([warning, warning], "warning"),
+                ([warning, error], "error"),
+                ([error, error], "error")):
+            self.assertEqual(severity, RPCError(to_ele(xml1), errs=errs).severity)
+
+    def test_rpc_rpcerror_multiple_errors_attributes(self):
+        '''The fields that differ per error are None, see errlist for them'''
+        err = RPCError(to_ele(xml1), errs=[
+            RPCError(to_ele(xml6)), RPCError(to_ele(xml7))])
+
+        for attr in ("type", "tag", "app_tag", "path", "info"):
+            self.assertIsNone(getattr(err, attr))
+        self.assertEqual(err.message, err.to_dict()["message"])
+
     @patch('ncclient.transport.Session.send')
     @patch(patch_str)
     def test_rpc_capability_error(self, mock_thread, mock_send):
