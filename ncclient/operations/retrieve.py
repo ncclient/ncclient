@@ -233,8 +233,6 @@ class GetData(RPC):
         *with_defaults* defines an explicit method of retrieving default values (see
         :rfc:`6243`)
 
-        The values may also be the `enum` members in ``ncclient._types``.
-
         :seealso: :ref:`filter_params`"""
         datastore = _get_data_name(datastore, [d.name.lower() for d in Datastore], "datastore")
         origins = [o.name.lower() for o in Origin]

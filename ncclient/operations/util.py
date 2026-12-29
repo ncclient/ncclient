@@ -54,9 +54,8 @@ def build_filter(spec, capcheck=None, ns=BASE_NS_1_0, nmda=False):
     *spec* is a tuple ``(filter_type, criteria)``, a list of subtree XML
     strings, or an XML string or element for the filter itself.
 
-    *filter_type* is ``'subtree'`` or ``'xpath'``, or the equivalent
-    :class:`ncclient._types.FilterType` value. XPath *criteria* is either
-    the expression, or a tuple ``(nsmap, expression)``.
+    *filter_type* is ``'subtree'`` or ``'xpath'``. XPath *criteria* is
+    either the expression, or a tuple ``(nsmap, expression)``.
 
     *ns* is the namespace of the ``<filter>`` element (RFC 5277's
     ``create-subscription`` uses the notification namespace).
