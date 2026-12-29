@@ -129,7 +129,7 @@ relying on deliberately.
       Dropping Pythons isn't an API break: pip won't install 0.9.0 on an older interpreter, and those users stay
       on 0.8.x.
 - [x] Add Python 3.14 and 3.15 to the CI matrix (the suite passes on 3.15 locally), and update the classifiers.
-- [ ] Add a Linux CI job with `ssh-python` installed. It would have caught #690, and it runs the libssh end-to-end
+- [x] Add a Linux CI job with `ssh-python` installed. It would have caught #690, and it runs the libssh end-to-end
       tests that currently skip.
 - [ ] Make `release.yaml` idempotent: "Create GitHub release" fails whenever the release was created by hand, so
       every release run shows red (0.7.2 and 0.8.0). Skip when `gh release view "$GITHUB_REF_NAME"` succeeds, or
