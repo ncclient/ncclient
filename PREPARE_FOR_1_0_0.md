@@ -1,6 +1,6 @@
 # Preparing ncclient 1.0.0: action plan
 
-Status as of 2026-12-28: `v0.8.0` released; `feat/public-api-0.9` is the start of 0.9.0.
+Status as of 2026-12-29: `v0.8.0` released; 0.9.0 work in progress on `master` (#693, #694).
 Companion document: [`PUBLIC_API_DRAFT.md`](PUBLIC_API_DRAFT.md), which defines what 1.0 promises.
 
 ## Why 0.9.0 first
@@ -47,7 +47,8 @@ Work through the phases in order. Items marked **DECISION** need a maintainer ca
 ### 1.1 Land the groundwork
 
 - [x] Review and merge `feat/public-api-0.9` (#693).
-- [ ] Watch its CI on Windows in particular (the `transport.__all__` fix has only been tested on macOS).
+- [x] Watch its CI on Windows in particular (the `transport.__all__` fix has only been tested on macOS).
+      Windows 3.11–3.13 green on #693 and #694.
 
 ### 1.2 Additive API (no compatibility impact)
 
@@ -104,7 +105,7 @@ relying on deliberately.
 - [ ] Write a versioning policy (it can live on the same page):
   - SemVer, and what "public" means (point at the tiers);
   - deprecation window: at least one minor release with a `DeprecationWarning` before removal;
-  - Python support policy (see the 1.8 decision);
+  - Python support policy (`>=3.11` from 0.9.0; see 1.8);
   - where release notes live (GitHub releases).
 
   Then close #417 with a link to it.
@@ -123,10 +124,10 @@ relying on deliberately.
 
 ### 1.8 CI, packaging and release process
 
-- [ ] **DECISION: Python support floor for 1.0.** `requires-python = ">=3.7"` today; CI tests 3.8–3.13; 3.8, 3.9 and
-      3.10 are end-of-life. Recommendation: announce in 0.9 that 1.0 requires `>=3.11`. Lower it to `>=3.10` or
-      `>=3.9` only if you want to support enterprise distros' system Pythons (RHEL 9 ships 3.9) and are willing to
-      keep them in CI. Dropping Pythons isn't an API break; pip won't install 1.0 on an older interpreter.
+- [ ] **DECIDED: the Python floor is `>=3.11` from 0.9.0.** Set `requires-python = ">=3.11"`, update the
+      classifiers and the README requirement lines, and drop 3.8–3.10 from CI. 3.8, 3.9 and 3.10 are end-of-life.
+      Dropping Pythons isn't an API break: pip won't install 0.9.0 on an older interpreter, and those users stay
+      on 0.8.x.
 - [ ] Add Python 3.14 and 3.15 to the CI matrix (the suite passes on 3.15 locally), and update the classifiers.
 - [ ] Add a Linux CI job with `ssh-python` installed. It would have caught #690, and it runs the libssh end-to-end
       tests that currently skip.
@@ -145,7 +146,7 @@ relying on deliberately.
 ### 1.10 Ship 0.9.0
 
 - [ ] Release notes covering: #593 shim, `TransportPermissionError`, the positional-`connect()` warning, the
-      `scp()`/`csr` deprecations, the behaviour fixes in 1.4, and the planned 1.0 removals and Python floor.
+      `scp()`/`csr` deprecations, the behaviour fixes in 1.4, the Python 3.11 floor, and the planned 1.0 removals.
 - [ ] Tag `v0.9.0rc1`, soak, then `v0.9.0`.
 
 ---
@@ -162,7 +163,6 @@ Give users time on 0.9.0's warnings before starting this phase; how long is the 
 - [ ] Add `__all__` to `manager`, `xml_`, `capabilities`, `devices` and `transport.errors` per `PUBLIC_API_DRAFT.md`
       §2. This narrows `import *`, which is why it waits for 1.0. Replace ncclient's own 18
       `from ncclient.xml_ import *` with explicit imports first.
-- [ ] Raise `requires-python` to the floor decided in 1.8; drop the old versions from CI and the classifiers.
 - [ ] Set dependency floors that are actually tested (`lxml>=3.3.0` is a 2014 release nothing tests), and add a
       CI job that installs the minimum versions.
 - [ ] Update `test/unit/test_public_api.py`: `__all__` assertions for the new lists, keyword-only signatures,
@@ -208,6 +208,5 @@ None of these blocks 1.0, and all can be added without breaking anything.
 
 | Where | Question | Recommendation |
 |---|---|---|
-| 1.8 | Python floor for 1.0 | `>=3.11`, announced in 0.9 |
 | 1.9 | Fate of PRs #450, #540, #559 | Land as 1.x features or close; not 1.0 blockers |
 | Phase 2 | How long 0.9.0's warnings get before 1.0.0rc1 | At least one quarter, so downstream projects see the warnings in a release cycle |
