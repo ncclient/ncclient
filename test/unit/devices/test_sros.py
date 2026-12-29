@@ -2,7 +2,7 @@ import unittest
 
 from ncclient.devices.sros import SrosDeviceHandler, ConfigMode
 from ncclient.xml_ import to_ele, to_xml, BASE_NS_1_0
-from ncclient.operations.third_party.sros.rpc import MdCliRawCommand, Commit
+from ncclient.operations.third_party.sros.rpc import MdCliRawCommand, Commit, SrosGetData
 
 capabilities = ['urn:ietf:params:netconf:base:1.0',
                 'urn:ietf:params:netconf:base:1.1',
@@ -41,6 +41,7 @@ class TestSrosDevice(unittest.TestCase):
 
     def test_add_additional_operations(self):
         expected = {
+            'get_data': SrosGetData,
             'md_cli_raw_command': MdCliRawCommand,
             'commit': Commit,
         }

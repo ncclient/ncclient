@@ -48,7 +48,7 @@ PUBLIC_NAMES = {
 # Exact __all__ contents. Names that depend on the platform or on optional
 # packages are listed separately.
 OPERATIONS_ALL = {
-    "RPC", "RPCReply", "RPCError", "RaiseMode", "GenericRPC", "Get", "GetConfig",
+    "RPC", "RPCReply", "RPCError", "RaiseMode", "GenericRPC", "Get", "GetConfig", "GetData",
     "GetSchema", "Dispatch", "GetReply", "GetSchemaReply", "EditConfig", "CopyConfig",
     "Validate", "Commit", "DiscardChanges", "CancelCommit", "DeleteConfig", "Lock",
     "Unlock", "LockContext", "CreateSubscription", "PoweroffMachine", "RebootMachine",
@@ -104,6 +104,8 @@ OPERATIONS = {
     "edit_config": ["config", "format", "target", "default_operation", "test_option", "error_option"],
     "get": ["filter", "with_defaults"],
     "get_config": ["source", "filter", "with_defaults"],
+    "get_data": ["datastore", "filter", "config_filter", "origin_filters", "negated_origin_filters",
+                 "max_depth", "with_origin", "with_defaults", "strip_ns"],
     "get_schema": ["identifier", "version", "format"],
     "kill_session": ["session_id"],
     "lock": ["target"],

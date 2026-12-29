@@ -14,6 +14,8 @@
 
 'Boilerplate ugliness'
 
+import enum
+
 from ncclient.xml_ import *
 from ncclient.operations.errors import OperationError, MissingCapabilityError
 from urllib.parse import urlparse
@@ -45,25 +47,56 @@ def datastore_or_url(wha, loc, capcheck=None):
         sub_ele(node, loc)
     return node
 
-def build_filter(spec, capcheck=None, ns=BASE_NS_1_0):
+def build_filter(spec, capcheck=None, ns=BASE_NS_1_0, nmda=False):
+    """Construct a subtree, XPath or notification event filter.
+
+    *spec* is a tuple ``(filter_type, criteria)``, a list of subtree XML
+    strings, or an XML string or element for the filter itself.
+
+    *filter_type* is ``'subtree'`` or ``'xpath'``, or the equivalent
+    :class:`ncclient._types.FilterType` value. XPath *criteria* is either
+    the expression, or a tuple ``(nsmap, expression)``.
+
+    *ns* is the namespace of the ``<filter>`` element (RFC 5277's
+    ``create-subscription`` uses the notification namespace).
+
+    With *nmda* set, build the RFC 8526 ``<subtree-filter>`` or
+    ``<xpath-filter>`` element used by ``<get-data>`` instead.
+    """
     type = None
     if isinstance(spec, tuple):
         type, criteria = spec
+        if isinstance(type, enum.Enum):
+            type = type.name.lower()
         if type == "xpath":
             if isinstance(criteria, tuple):
                 nsmap, select = criteria
-                rep = etree.Element(qualify("filter", ns), {"type": type}, nsmap)
-                rep.attrib["select"] = select
+                if nmda:
+                    rep = new_ele_nsmap("xpath-filter", nsmap)
+                    rep.text = select
+                else:
+                    rep = etree.Element(qualify("filter", ns), {"type": type}, nsmap)
+                    rep.attrib["select"] = select
+            else:
+                if nmda:
+                    rep = new_ele("xpath-filter")
+                    rep.text = criteria
+                else:
+                    rep = new_ele_ns("filter", ns, type=type)
+                    rep.attrib["select"] = criteria
+        elif type == "subtree":
+            if nmda:
+                rep = new_ele("subtree-filter")
             else:
                 rep = new_ele_ns("filter", ns, type=type)
-                rep.attrib["select"] = criteria
-        elif type == "subtree":
-            rep = new_ele_ns("filter", ns, type=type)
             rep.append(to_ele(criteria))
         else:
             raise OperationError("Invalid filter type")
     elif isinstance(spec, list):
-        rep = new_ele_ns("filter", ns, type="subtree")
+        if nmda:
+            rep = new_ele("subtree-filter")
+        else:
+            rep = new_ele_ns("filter", ns, type="subtree")
         for cri in spec:
             rep.append(to_ele(cri))
     else:

@@ -87,7 +87,7 @@ class TestUtils(unittest.TestCase):
             </system>
         </configuration>"""
         filter = ("subtree", criteria)
-        reply = build_filter(filter, capcheck="cap")
+        reply = build_filter(filter)
         call = ElementTree.tostring(reply)
         node = new_ele("filter", type="subtree")
         node.append(to_ele(criteria))
@@ -122,6 +122,11 @@ class TestUtils(unittest.TestCase):
         self.assertEqual(reply.tag, qualify("filter", NETCONF_NOTIFICATION_NS))
         self.assertEqual(reply.attrib["type"], "subtree")
         self.assertEqual(reply[0].tag, "event")
+
+    def test_build_filter_nmda_list(self):
+        reply = build_filter(["<a/>", "<b/>"], nmda=True)
+        self.assertEqual(reply.tag, qualify("subtree-filter"))
+        self.assertEqual([child.tag for child in reply], ["a", "b"])
 
     def test_build_filter_custom_ns_list(self):
         reply = build_filter(["<a/>", "<b/>"], ns=NETCONF_NOTIFICATION_NS)
