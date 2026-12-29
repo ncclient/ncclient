@@ -18,10 +18,7 @@ import logging
 from threading import Thread, Lock, Event
 from queue import Queue, Empty
 
-try:
-    import selectors
-except ImportError:
-    import selectors2 as selectors
+import selectors
 
 import ncclient.transport
 from ncclient.xml_ import *

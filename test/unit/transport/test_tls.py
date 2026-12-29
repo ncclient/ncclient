@@ -13,7 +13,6 @@
 # limitations under the License.
 
 import ssl
-import sys
 import unittest
 from unittest.mock import MagicMock, patch, call
 
@@ -67,7 +66,6 @@ class TestTLS(unittest.TestCase):
             (HOST, DEFAULT_TLS_NETCONF_PORT), timeout=DEFAULT_TLS_TIMEOUT)
         self.assertTrue(session.connected)
 
-    @unittest.skipIf(sys.version_info < (3, 6), "test not supported < Python3.6")
     @patch('ssl.SSLContext.wrap_socket')
     @patch('ncclient.transport.Session._post_connect')
     def test_tls_handshake(self, mock_post_connect, mock_wrap_socket_fn):

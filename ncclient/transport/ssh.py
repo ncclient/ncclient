@@ -23,11 +23,6 @@ import threading
 from binascii import hexlify
 from io import BytesIO as StringIO
 
-try:
-    import selectors
-except ImportError:
-    import selectors2 as selectors
-
 from ncclient._deprecation import positional_limit
 from ncclient.capabilities import Capabilities
 from ncclient.logging_ import SessionLoggerAdapter

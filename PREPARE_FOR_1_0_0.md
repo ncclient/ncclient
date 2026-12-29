@@ -100,10 +100,12 @@ relying on deliberately.
 
 ### 1.6 Free cleanups (dead code, not API)
 
-- [ ] `ncclient/__init__.py`: remove the dead `__version__ = (0,6,12)` and the Python 3.5 check.
-- [ ] Remove the `selectors2` fallbacks (`transport/session.py`, `transport/parser.py`, `transport/ssh.py`) and the
-      `urlparse` fallback (`operations/util.py`).
-- [ ] Remove the `mock; python_version < '3.6'` test extra from `pyproject.toml`.
+- [x] `ncclient/__init__.py`: remove the dead `__version__ = (0,6,12)` and the Python 3.5 check.
+- [x] Remove the `selectors2` fallbacks (`transport/session.py`, `transport/parser.py`, `transport/ssh.py`) and the
+      `urlparse` fallback (`operations/util.py`). `parser.py` and `ssh.py` never used `selectors`, so the import went.
+- [x] Remove the `mock; python_version < '3.6'` test extra from `pyproject.toml` (and `requirements-test.txt`),
+      and the `sys.version_info < (3, 6)` skip in `test_tls.py`. Left alone: 16 test files still have unreachable
+      `from mock import` / `selectors2` import fallbacks, and the skipped `test_run_send_py2` patches `selectors2`.
 
 ### 1.7 Documentation (the bulk of 0.9)
 
