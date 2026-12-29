@@ -15,7 +15,6 @@
 import ssl
 import sys
 import unittest
-import socket
 from unittest.mock import MagicMock, patch, call
 
 try:
@@ -114,13 +113,14 @@ class TestTLS(unittest.TestCase):
             session.connect(host=HOST, certfile=CERTFILE_WITH_KEY,
                             ca_certs='-', protocol=tls_proto)
 
-    @patch('socket.socket.close')
-    def test_close_tls(self, mock_sock_close_fn):
+    def test_close_tls(self):
+        # Mock this session's socket only: patching socket.socket.close would
+        # also count sockets closed by threads left over from earlier tests.
         session = TLSSession(MagicMock())
-        session._socket = socket.socket()
+        session._socket = mock_socket = MagicMock()
         session._connected = True
         session.close()
-        mock_sock_close_fn.assert_called_once_with()
+        mock_socket.close.assert_called_once_with()
         self.assertFalse(session._connected)
 
     def test_close_tls_never_connected(self):
