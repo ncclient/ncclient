@@ -1,0 +1,53 @@
+test/unit/operations/test_utils.py
+  s_a3de1311d496c0::t_b1c64648d535cd 126-130
+  s_a3de1311d496c0::t_a64f247237623d 90
+test/unit/operations/test_retrieve.py
+  s_a3de1311d496c0::t_b1c64648d535cd 118,120-121,133-148,150-151,164,170-171,186,189-190,205,209-210,225,227-228,244,246-247,263,265-266,283,285-286,303,305-306,319,321-322,335,337,343
+  s_a3de1311d496c0::t_5fbf395e6ae1b4 10-13,15,18-19,119,122-132,149,152-163,165-169,172-185,187-188,191-204,206-208,211-224,226,229-243,245,248-262,264,267-282,284,287-302,304,307-318,320,323-334,336,338-342,344-361
+examples/vendor/nokia/sros/get_config.py
+  s_a3de1311d496c0::t_1c375b88123be5 8-9,14-15
+examples/vendor/nokia/sros/get_data.py
+  s_a3de1311d496c0::t_12875656a38b2b 1-73
+examples/vendor/nokia/sros/md_cli_raw_command.py
+  s_a3de1311d496c0::t_4af264cdfc351f 11-12,16-17
+ncclient/_types.py
+  s_a3de1311d496c0::t_fec7e125bb7ff6 1-43
+ncclient/devices/sros.py
+  s_a3de1311d496c0::t_6354bae3e8838f 2,51
+ncclient/manager.py
+  s_a3de1311d496c0::t_5cfb6c12816455 35
+ncclient/namespaces.py
+  s_a3de1311d496c0::t_7c93c7a53e5e9c 1-37
+ncclient/operations/__init__.py
+  s_a3de1311d496c0::t_2d69ead88bb7a0 20,37
+ncclient/operations/retrieve.py
+  s_a3de1311d496c0::t_dc995aaff27bad 15-17,27-29,174-308
+ncclient/operations/third_party/sros/rpc.py
+  s_a3de1311d496c0::t_004a9cc9f4b796 4-5,20,24-67,70-82
+ncclient/operations/util.py
+  s_a3de1311d496c0::t_9b7fef502f8ae8 17-18,50-65,69-70,74-79,81-86,88-91,96-99
+ncclient/xml_.py
+  s_a3de1311d496c0::t_a21df7c238dd5d 30,283,320-321
+test/unit/devices/test_sros.py
+  s_a3de1311d496c0::t_5c4af1ca68f46b 5,44
+test/unit/operations/third_party/sros/test_rpc.py
+  s_a3de1311d496c0::t_a1d42e3e448d3f 10-12,19-38
+test/unit/test_public_api.py
+  s_a3de1311d496c0::t_e1599a80b8e052 51,107-108
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3206f58355d91f4accc3933a06fb5b898f51c9e0",
+  "prompts": {},
+  "sessions": {
+    "s_a3de1311d496c0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e7f462d0-83ca-4299-bd38-d650a9ca0d3e",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": null
+    }
+  }
+}
