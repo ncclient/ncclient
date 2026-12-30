@@ -28,7 +28,6 @@ from ncclient.transport.parser import DefaultXMLParser
 from ncclient.operations import rpc
 from ncclient.transport.parser import SAXFilterXMLNotFoundError
 from ncclient.transport.parser import MSG_DELIM, MSG_DELIM_LEN
-from ncclient.operations.errors import OperationError
 
 import logging
 logger = logging.getLogger("ncclient.transport.third_party.junos.parser")
@@ -206,7 +205,7 @@ class SAXParser(ContentHandler):
                 listeners = list(self._session._listeners)
             rpc_reply_listener = [i for i in listeners if
                                  isinstance(i, rpc.RPCReplyListener)]
-            rpc_msg_id = attributes._attrs['message-id']
+            rpc_msg_id = attributes._attrs.get('message-id')
             if rpc_msg_id in rpc_reply_listener[0]._id2rpc:
                 rpc_reply_handler = rpc_reply_listener[0]._id2rpc[rpc_msg_id]
                 if hasattr(rpc_reply_handler, '_filter_xml') and \
@@ -216,7 +215,10 @@ class SAXParser(ContentHandler):
                 else:
                     raise SAXFilterXMLNotFoundError(rpc_reply_handler)
             else:
-                raise OperationError("Unknown 'message-id': %s" % rpc_msg_id)
+                # No RPC to filter for, e.g. a late reply to one that timed
+                # out (#708): the DOM parser logs and drops it (#726).
+                # Raising anything else here would end the session.
+                raise SAXFilterXMLNotFoundError(None)
         if self._ignoretag is not None:
             return
 

@@ -12,6 +12,7 @@ from lxml import etree
 
 from ncclient.devices.default import DefaultDeviceHandler
 from ncclient.manager import Manager, make_device_handler
+from ncclient.operations import TimeoutExpiredError
 from ncclient.operations.rpc import RPCReplyListener
 from ncclient.transport import SessionListener
 from ncclient.transport.parser import DefaultXMLParser
@@ -171,6 +172,47 @@ class TestMalformedReplies(_FakeServer, unittest.TestCase):
             reply, _ = self.get(m)
         self.assertEqual(reply.data_ele.findtext("{urn:ietf:params:xml:ns:netconf:base:1.0}d"), "ok")
         self.assertIsNone(m.take_notification(block=False))
+
+
+@unittest.skipIf(sys.platform == 'win32', "no Unix domain sockets")
+class TestUnattributableReplies(_FakeServer, unittest.TestCase):
+    """A reply no pending RPC is waiting for is logged and dropped, and the
+    session carries on (#708, #726)."""
+
+    def junos_sax(self):
+        handler = make_device_handler({'name': 'junos', 'use_filter': True})
+        m = self.connect(handler=handler)
+        self.session.parser = handler.get_xml_parser(self.session)  # as connect() does
+        return m
+
+    def time_out_then_reply(self, m, reply):
+        """Send an RPC that times out, then *reply* (a function of its message-id)."""
+        timed_out = threading.Event()
+
+        def run():
+            rpc = self._read(b']]>]]>')
+            id = re.search(rb'message-id="([^"]+)"', rpc).group(1)
+            timed_out.wait(5)
+            self.peer.sendall(self._frame(reply(id)))
+        threading.Thread(target=run, daemon=True).start()
+        m.timeout = 0.2
+        with self.assertRaises(TimeoutExpiredError):
+            m.get()
+        timed_out.set()
+        m.timeout = 5
+
+    def assert_carries_on(self, m):
+        self.serve(lambda id: REPLY % (id, b'ok'))
+        reply, _ = self.get(m)
+        self.assertTrue(m.connected)
+        self.assertIn('>ok</', str(reply))  # an RPCReply, or the NCElement Junos transforms it into
+
+    def test_junos_sax_late_reply(self):
+        m = self.junos_sax()
+        with self.assertLogs('ncclient.operations.rpc', 'WARNING') as logs:
+            self.time_out_then_reply(m, lambda id: REPLY % (id, b'late'))
+            self.assert_carries_on(m)
+        self.assertIn("unknown 'message-id'", '\n'.join(logs.output))
 
 
 class Latin1DeviceHandler(DefaultDeviceHandler):
