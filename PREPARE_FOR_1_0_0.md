@@ -177,8 +177,9 @@ relying on deliberately.
       useful.
 - [ ] Add a tag ruleset allowing only `v<semver>` tags, so a `V0.8.0` can't happen again.
 - [ ] Confirm Read the Docs builds automatically on push and on new tags. Push: confirmed (`latest` rebuilt within
-      seconds of the #693 and #694 merges). Tags: check that `v0.9.0rc1` gets activated and built; if not, add an
-      automation rule activating tags that match `v*.*.*`.
+      seconds of the #693 and #694 merges). Tags: **not** activated. Read the Docs saw `v0.9.0rc1` but left it
+      inactive and unbuilt (2026-12-30), so add an automation rule activating tags that match `v*.*.*`, and
+      activate `v0.9.0rc1` by hand.
 
 ### 1.9 Old open PRs
 
@@ -245,7 +246,8 @@ relying on deliberately.
     or a `list`; they raised `NameError` (`unicode`).
   - dependencies: lxml's floor is 4.9.3 (was 3.3.0, which doesn't build on Python 3.11); paramiko 3.2.0 and
     ssh-python 1.1.1 are unchanged. CI now tests these minimum versions.
-- [ ] Tag `v0.9.0rc1`, soak, then `v0.9.0`. Release by tag, never in the web UI:
+- [ ] Tag `v0.9.0rc1`, soak, then `v0.9.0`. `v0.9.0rc1`: tagged and published 2026-12-30 (PyPI pre-release,
+      GitHub pre-release with the notes; `releases/latest` is still v0.8.0). Release by tag, never in the web UI:
       `git tag -a v0.9.0rc1 -m "ncclient 0.9.0rc1" && git push origin v0.9.0rc1` (one tag by name, never
       `--tags`), approve the `release` deployment, then add the contents of `notes.md` above the generated notes
       ("What's Changed", "New Contributors"), keeping those. A PyPI version can't be re-uploaded: yank and bump
