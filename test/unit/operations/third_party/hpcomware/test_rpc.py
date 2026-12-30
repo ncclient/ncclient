@@ -41,6 +41,18 @@ class TestRPC(unittest.TestCase):
         self.assertEqual(expected, actual)
 
     @patch('ncclient.operations.third_party.hpcomware.rpc.RPC._request')
+    def test_commands_reject_other_types(self, mock_request):
+        # #721: these raised NameError ('unicode') instead.
+        session = ncclient.transport.SSHSession(self.device_handler)
+        for cls in (DisplayCommand, ConfigCommand):
+            obj = cls(session, self.device_handler)
+            for cmds in (('display version', 'display clock'), None, b'display version'):
+                with self.subTest(cls=cls.__name__, cmds=cmds):
+                    with self.assertRaisesRegex(TypeError, 'cmds must be a str or a list'):
+                        obj.request(cmds=cmds)
+        mock_request.assert_not_called()
+
+    @patch('ncclient.operations.third_party.hpcomware.rpc.RPC._request')
     def test_action(self, mock_request):
         mock_request.return_value = 'hpcomware'
         expected = 'hpcomware'
