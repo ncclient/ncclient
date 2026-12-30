@@ -114,6 +114,13 @@ def _extract_nc_params(kwds):
 
     return nc_params
 
+def _extract_disconnect_listener(kwds):
+    listener = kwds.pop("disconnect_listener", None)
+    if listener is not None and not isinstance(listener, transport.SessionDisconnectListener):
+        raise TypeError("disconnect_listener must be a SessionDisconnectListener, not %s"
+                        % type(listener).__name__)
+    return listener
+
 def connect_ssh(*args, **kwds):
     """Initialize a :class:`Manager` over the SSH transport.
     For documentation of arguments see :meth:`ncclient.transport.SSHSession.connect`.
@@ -139,12 +146,18 @@ def connect_ssh(*args, **kwds):
     (e.g. `errors_params={'raise_mode': 0}` for ignoring all RPC errors)
     See :class:`ncclient.operations.rpc.RaiseMode` for valid values of `raise_mode`
 
+    To be told when the session is closed unexpectedly, e.g. by the server
+    or by a network failure, pass a
+    :class:`~ncclient.transport.SessionDisconnectListener` as
+    `disconnect_listener`. See :ref:`disconnect_listener`.
+
     """
     # Extract device/manager/netconf parameter dictionaries, if they were passed into this function.
     # Remove them from kwds (which should keep only session.connect() parameters).
     device_params = _extract_device_params(kwds)
     manager_params = _extract_manager_params(kwds)
     nc_params = _extract_nc_params(kwds)
+    disconnect_listener = _extract_disconnect_listener(kwds)
     ignore_errors, raise_mode = _extract_errors_params(kwds)
     manager_params["raise_mode"] = raise_mode
 
@@ -152,6 +165,7 @@ def connect_ssh(*args, **kwds):
     device_handler.add_additional_ssh_connect_params(kwds)
     device_handler.add_additional_netconf_params(nc_params)
     session = transport.SSHSession(device_handler)
+    session._disconnect_listener = disconnect_listener
 
     try:
        session.connect(*args, **kwds)
@@ -171,7 +185,8 @@ def connect_libssh(*args, **kwargs):
     raises :exc:`ValueError` without it. Takes the arguments of
     :meth:`ncclient.transport.libssh.LibSSHSession.connect`, plus the
     `device_params`, `manager_params`, `nc_params` and `errors_params`
-    dictionaries described for :func:`connect_ssh`. Arguments the libssh
+    dictionaries and the `disconnect_listener` described for
+    :func:`connect_ssh`. Arguments the libssh
     transport doesn't support are logged and ignored.
     ``connect(..., use_libssh=True)`` is the same as calling this.
     """
@@ -181,6 +196,7 @@ def connect_libssh(*args, **kwargs):
     device_params = _extract_device_params(kwargs)
     manager_params = _extract_manager_params(kwargs)
     nc_params = _extract_nc_params(kwargs)
+    disconnect_listener = _extract_disconnect_listener(kwargs)
     ignore_errors, raise_mode = _extract_errors_params(kwargs)
     manager_params["raise_mode"] = raise_mode
 
@@ -188,6 +204,7 @@ def connect_libssh(*args, **kwargs):
     device_handler.add_additional_ssh_connect_params(kwargs)
     device_handler.add_additional_netconf_params(nc_params)
     session = transport.libssh.LibSSHSession(device_handler)
+    session._disconnect_listener = disconnect_listener
 
     session.connect(*args, **kwargs)
     return Manager(session, device_handler, **manager_params)
@@ -197,7 +214,8 @@ def connect_tls(*args, **kwargs):
 
     Takes the arguments of :meth:`ncclient.transport.tls.TLSSession.connect`,
     plus the `device_params`, `manager_params`, `nc_params` and
-    `errors_params` dictionaries described for :func:`connect_ssh`::
+    `errors_params` dictionaries and the `disconnect_listener` described for
+    :func:`connect_ssh`::
 
         m = manager.connect_tls(host="router", port=6513, certfile="client.pem",
                                 keyfile="client.key", ca_certs="ca.pem")
@@ -205,12 +223,14 @@ def connect_tls(*args, **kwargs):
     device_params = _extract_device_params(kwargs)
     manager_params = _extract_manager_params(kwargs)
     nc_params = _extract_nc_params(kwargs)
+    disconnect_listener = _extract_disconnect_listener(kwargs)
     ignore_errors, raise_mode = _extract_errors_params(kwargs)
     manager_params["raise_mode"] = raise_mode
 
     device_handler = make_device_handler(device_params, ignore_errors)
     device_handler.add_additional_netconf_params(nc_params)
     session = transport.TLSSession(device_handler)
+    session._disconnect_listener = disconnect_listener
 
     session.connect(*args, **kwargs)
 
@@ -223,19 +243,22 @@ def connect_uds(*args, **kwargs):
     Takes the arguments of
     :meth:`ncclient.transport.unixSocket.UnixSocketSession.connect` (*path*
     and *timeout*), plus the `device_params`, `manager_params`, `nc_params`
-    and `errors_params` dictionaries described for :func:`connect_ssh`::
+    and `errors_params` dictionaries and the `disconnect_listener` described
+    for :func:`connect_ssh`::
 
         m = manager.connect_uds(path="/var/run/netconf.sock")
     """
     device_params = _extract_device_params(kwargs)
     manager_params = _extract_manager_params(kwargs)
     nc_params = _extract_nc_params(kwargs)
+    disconnect_listener = _extract_disconnect_listener(kwargs)
     ignore_errors, raise_mode = _extract_errors_params(kwargs)
     manager_params["raise_mode"] = raise_mode
 
     device_handler = make_device_handler(device_params, ignore_errors)
     device_handler.add_additional_netconf_params(nc_params)
     session = transport.UnixSocketSession(device_handler)
+    session._disconnect_listener = disconnect_listener
 
     session.connect(*args, **kwargs)
 
@@ -247,7 +270,10 @@ def connect_ioproc(*args, **kwds):
 
     Needs ``device_params={'name': 'junos', 'local': True}``. It's usually
     reached through :func:`connect` with ``host='localhost'``.
+    `disconnect_listener` is not supported and raises :exc:`TypeError`.
     """
+    if _extract_disconnect_listener(kwds) is not None:
+        raise TypeError("connect_ioproc() does not support disconnect_listener")
     device_params = _extract_device_params(kwds)
     manager_params = _extract_manager_params(kwds)
     ignore_errors, raise_mode = _extract_errors_params(kwds)

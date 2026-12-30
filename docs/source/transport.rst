@@ -17,6 +17,57 @@ Base types
 .. autoclass:: SessionListener
     :members: callback, errback
 
+.. _disconnect_listener:
+
+Unexpected disconnects
+----------------------
+
+The session runs on its own thread, so when the server or the network closes it, there's no caller to
+raise an exception to: pending RPCs fail with :exc:`SessionCloseError`, and :attr:`Manager.connected
+<ncclient.manager.Manager.connected>` becomes ``False``. To be told when that happens, pass a
+:class:`SessionDisconnectListener` as ``disconnect_listener`` to :func:`~ncclient.manager.connect` or to
+:func:`~ncclient.manager.connect_ssh`, :func:`~ncclient.manager.connect_tls`,
+:func:`~ncclient.manager.connect_uds`, :func:`~ncclient.manager.connect_libssh` or
+:func:`~ncclient.manager.call_home`. :func:`~ncclient.manager.connect_ioproc` doesn't support it.
+
+The callback runs on the session thread, so it should only hand the event to the application, e.g. on a
+queue, and the application reconnects from its own thread. ncclient doesn't reconnect for you: a new
+session has a new session-id, and locks, uncommitted candidate changes and notification subscriptions
+are lost with the old one, so what to do next is up to the application::
+
+    import logging
+    import queue
+
+    from ncclient import manager
+    from ncclient.transport import SessionDisconnectListener
+
+    log = logging.getLogger("app")
+    events = queue.Queue()
+
+    class Dropped(SessionDisconnectListener):
+        def __init__(self, host):
+            self.host = host
+
+        def callback(self, ex):          # on the session thread: hand off and return
+            events.put((self.host, ex))
+
+    def open_session(host):
+        return manager.connect(host=host, username="admin", password="admin",
+                               hostkey_verify=True, disconnect_listener=Dropped(host))
+
+    sessions = {host: open_session(host) for host in ("r1", "r2")}
+
+    while True:                          # the application's thread
+        host, ex = events.get()
+        log.warning("%s: session closed unexpectedly (%r), reconnecting", host, ex)
+        sessions[host] = open_session(host)  # add a retry with backoff as needed
+
+A network failure is only noticed when a read or write fails, so on a session that is mostly idle, turn on
+keepalives to notice it sooner, e.g. ``m.session().transport.set_keepalive(30)`` on SSH.
+
+.. autoclass:: SessionDisconnectListener
+    :members: callback
+
 SSH session implementation
 --------------------------
 
