@@ -217,7 +217,7 @@ None of these blocks 1.0, and all can be added without breaking anything.
 
 - #612 disconnect notification (callback or listener on `connect()`).
 - #225 futures-style async RPCs.
-- #538 / #450 `<get-data>` (NMDA, RFC 8526).
+- ~~#538 / #450 `<get-data>` (NMDA, RFC 8526).~~ Done in 0.9.0 (#698).
 - #500 YANG-Push (RFC 8639/8641).
 - #179 Junos `get_configuration` attributes (`inherit`, `groups`, `database`).
 - #475 more `ssh_config` support (e.g. `ProxyJump`). Keep `ssh_config` opt-in for good: making it the default is
