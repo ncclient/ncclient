@@ -199,7 +199,12 @@ relying on deliberately.
   - new, #612: `disconnect_listener=` on the connect functions takes a `SessionDisconnectListener`, called once
     when an established session is closed unexpectedly (server close, network failure), not for client closes;
   - fix (libssh, provisional): a server EOF now fails pending RPCs with `SessionCloseError` immediately, instead
-    of leaving them to time out.
+    of leaving them to time out;
+  - fix, #707: `close()` on a TLS or Unix socket session now ends its session thread, which used to poll for the
+    life of the process;
+  - fix and behaviour change, #708: a synchronous RPC that times out is no longer kept for the life of the
+    session. A reply with an unknown `message-id`, e.g. a late one, is logged and dropped; it used to raise
+    `OperationError` on the session thread, which ended the session.
 - [ ] Tag `v0.9.0rc1`, soak, then `v0.9.0`. Release by tag, never in the web UI:
       `git tag -a v0.9.0rc1 -m "ncclient 0.9.0rc1" && git push origin v0.9.0rc1` (one tag by name, never
       `--tags`), approve the `release` deployment, then replace the generated notes with

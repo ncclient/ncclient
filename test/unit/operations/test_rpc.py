@@ -298,6 +298,44 @@ class TestRPC(unittest.TestCase):
         self.assertRaises(TimeoutExpiredError, obj._request, node)
 
     @patch('ncclient.transport.Session.send')
+    def test_rpc_timeout_unregisters(self, mock_send):
+        # #708: a timed-out RPC used to stay in _id2rpc for the session's life.
+        device_handler, session = self._mock_device_handler_and_session()
+        obj = RPC(session, device_handler, raise_mode=RaiseMode.ALL, timeout=0)
+        self.assertIn(obj.id, obj._listener._id2rpc)
+        self.assertRaises(TimeoutExpiredError, obj._request, new_ele("get"))
+        self.assertNotIn(obj.id, obj._listener._id2rpc)
+
+    @patch('ncclient.transport.Session.send')
+    def test_rpc_send_failure_unregisters(self, mock_send):
+        mock_send.side_effect = ncclient.transport.TransportError('Not connected to NETCONF server')
+        device_handler, session = self._mock_device_handler_and_session()
+        obj = RPC(session, device_handler, raise_mode=RaiseMode.ALL, timeout=0)
+        self.assertRaises(ncclient.transport.TransportError, obj._request, new_ele("get"))
+        self.assertNotIn(obj.id, obj._listener._id2rpc)
+
+    def test_late_reply_is_dropped(self):
+        # #708: a reply for an id that is no longer registered, e.g. one that
+        # timed out, is logged and dropped; raising would end the session.
+        device_handler, session = self._mock_device_handler_and_session()
+        listener = RPCReplyListener(session, device_handler)
+        root = (qualify("rpc-reply"), {"message-id": "urn:uuid:late"})
+        with self.assertLogs('ncclient.operations.rpc', 'WARNING') as logs:
+            listener.callback(root, "<rpc-reply/>")
+        self.assertIn("urn:uuid:late", logs.output[0])
+
+    def test_errback_delivers_to_all_and_clears(self):
+        device_handler, session = self._mock_device_handler_and_session()
+        rpcs = [RPC(session, device_handler) for _ in range(3)]
+        listener = rpcs[0]._listener
+        err = ncclient.transport.SessionCloseError("")
+        listener.errback(err)
+        self.assertEqual(listener._id2rpc, {})
+        for rpc in rpcs:
+            self.assertIs(rpc.error, err)
+            self.assertTrue(rpc.event.is_set())
+
+    @patch('ncclient.transport.Session.send')
     @patch(patch_str)
     def test_rpc_rpcerror(self, mock_thread, mock_send):
         device_handler, session = self._mock_device_handler_and_session()

@@ -239,6 +239,11 @@ class RPCReplyListener(SessionListener): # internal use
         with self._lock:
             self._id2rpc[id] = rpc
 
+    def unregister(self, id):
+        """Forget the RPC *id*, e.g. after it timed out; ignore it if unknown."""
+        with self._lock:
+            self._id2rpc.pop(id, None)
+
     def callback(self, root, raw):
         tag, attrs = root
         if self._device_handler.perform_qualify_check():
@@ -252,21 +257,23 @@ class RPCReplyListener(SessionListener): # internal use
             with self._lock:
                 try:
                     rpc = self._id2rpc[id]  # the corresponding rpc
-                    self.logger.debug("Delivering to %r", rpc)
-                    rpc.deliver_reply(raw)
                 except KeyError:
-                    raise OperationError("Unknown 'message-id': %s" % id)
+                    # E.g. a late reply to an RPC that timed out. Raising here
+                    # would end the session (#708).
+                    self.logger.warning("Dropping <rpc-reply> with unknown 'message-id': %s", id)
+                    return
+                self.logger.debug("Delivering to %r", rpc)
+                rpc.deliver_reply(raw)
                 # no catching other exceptions, fail loudly if must
-                else:
-                    # if no error delivering, can del the reference to the RPC
-                    del self._id2rpc[id]
+                # if no error delivering, can del the reference to the RPC
+                del self._id2rpc[id]
 
     def errback(self, err):
-        try:
-            for rpc in self._id2rpc.values():
-                rpc.deliver_error(err)
-        finally:
+        with self._lock:
+            rpcs = list(self._id2rpc.values())
             self._id2rpc.clear()
+        for rpc in rpcs:
+            rpc.deliver_error(err)
 
 
 class RaiseMode:
@@ -351,7 +358,12 @@ class RPC:
         """
         self.logger.info('Requesting %r', self.__class__.__name__)
         req = self._wrap(op)
-        self._session.send(req)
+        try:
+            self._session.send(req)
+        except Exception:
+            # Nothing was sent, so no reply will come to remove it (#708).
+            self._listener.unregister(self._id)
+            raise
         if self._async:
             self.logger.debug('Async request, returning %r', self)
             return self
@@ -378,6 +390,8 @@ class RPC:
                 else:
                     return self._reply
             else:
+                # A late reply is dropped by RPCReplyListener.callback().
+                self._listener.unregister(self._id)
                 raise TimeoutExpiredError('ncclient timed out while waiting for an rpc reply.')
 
     def request(self):
