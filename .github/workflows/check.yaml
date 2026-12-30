@@ -165,6 +165,34 @@ jobs:
           pytest test --verbosity=3
   
 
+  check_macos:
+    # Apple silicon (macos-latest) and Intel (macos-26-intel). As on
+    # Windows, 3.11.9 is the newest 3.11 with a macOS build for setup-python.
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: ['macos-latest', 'macos-26-intel']
+        python-version: ['3.11.9', '3.12.9', '3.13.2', '3.14.11', '3.15.3']
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: 'recursive'
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install Dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e .[test]
+
+      - name: Run Check Scripts
+        run: |
+          pytest test --verbosity=3
+
+
   coveralls:
     name: Indicate completion to coveralls.io
     needs: check_linux_coverage
