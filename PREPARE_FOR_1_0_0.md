@@ -158,8 +158,10 @@ relying on deliberately.
 ### 1.9 Old open PRs
 
 - [x] #450 (RFC 8526 `<get-data>`, relates to #538): landed, reworked, as #698; #450 closed as superseded.
-- [ ] Decide on #540 ("more pythonic") and #559 (shell commands in `ssh_config`): rebase and land as additive 1.x
-      features, or close. Don't let them block 1.0.
+- [x] #559 (shell commands in `ssh_config`): closed. It let a host name inject shell commands through `%h` (the
+      class of OpenSSH's CVE-2023-51385), and `ProxyCommand sh -c "..."` already gives shell features.
+- [ ] Decide on #540 ("more pythonic"): rebase and land as an additive 1.x feature, or close. Don't let it block
+      1.0.
 
 ### 1.10 Ship 0.9.0
 
@@ -229,5 +231,5 @@ None of these blocks 1.0, and all can be added without breaking anything.
 
 | Where | Question | Recommendation |
 |---|---|---|
-| 1.9 | Fate of PRs #450, #540, #559 | Land as 1.x features or close; not 1.0 blockers |
+| 1.9 | Fate of PR #540 | Land as a 1.x feature or close; not a 1.0 blocker |
 | Phase 2 | How long 0.9.0's warnings get before 1.0.0rc1 | At least one quarter, so downstream projects see the warnings in a release cycle |
