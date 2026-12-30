@@ -84,6 +84,10 @@ DOWNSTREAM_IMPORTS = [
     ("ncclient.operations.third_party.juniper.rpc", "ExecuteRpc"),
 ]
 
+# Public device_params names (PUBLIC_API_DRAFT.md). csr is deprecated and warns.
+DEVICE_HANDLERS = ["default", "junos", "nexus", "iosxr", "iosxe", "huawei", "huaweiyang", "h3c",
+                   "hpcomware", "alu", "sros", "ericsson", "ciena"]
+
 MANAGER_ATTRIBUTES = {
     "execute", "locked", "take_notification", "session", "force_close", "scp",
     "timeout", "async_mode", "raise_mode", "huge_tree", "HUGE_TREE_DEFAULT",
@@ -202,6 +206,28 @@ class TestManagerSurface(unittest.TestCase):
         self.assertIsInstance(manager.Manager.device_handler, property)
         with self.assertRaises(AttributeError):
             m.device_handler = None
+
+    def test_vendor_operations_take_precedence(self):
+        # Manager.__getattr__ looks in the device handler's operations before
+        # OPERATIONS, which is how vendors replace base operations. Concrete
+        # Manager methods (as #540 proposed) would silently bypass this.
+        from ncclient.operations.third_party.juniper.rpc import Commit as JunosCommit, ExecuteRpc
+        from ncclient.operations.third_party.sros.rpc import Commit as SrosCommit, SrosGetData
+
+        def resolve(handler, name):
+            m = manager.Manager(object(), manager.make_device_handler({"name": handler}))
+            return getattr(m, name).args[0]
+
+        for handler, name, cls in (("junos", "commit", JunosCommit), ("junos", "rpc", ExecuteRpc),
+                                   ("sros", "commit", SrosCommit), ("sros", "get_data", SrosGetData)):
+            with self.subTest(handler=handler, operation=name):
+                self.assertIs(resolve(handler, name), cls)
+        # And in general: every vendor operation that shadows a base one wins.
+        for handler in DEVICE_HANDLERS:
+            vendor = manager.make_device_handler({"name": handler}).add_additional_operations()
+            for name in set(vendor) & set(manager.OPERATIONS):
+                with self.subTest(handler=handler, operation=name):
+                    self.assertIs(resolve(handler, name), vendor[name])
 
     def test_operations_and_signatures(self):
         self.assertEqual(set(manager.OPERATIONS), set(OPERATIONS))
