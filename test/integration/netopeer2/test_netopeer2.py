@@ -9,12 +9,16 @@ the Dockerfile in this directory for how to start one:
 """
 import importlib.util
 import os
+import queue
+import time
 import unittest
 
 from lxml import etree
 
 from ncclient import manager
 from ncclient.operations import RPCError
+from ncclient.transport import SessionCloseError
+from ncclient.transport.notify import SubscriptionStateNotification, YangPushNotification
 
 SERVER = os.environ.get("NCCLIENT_NETOPEER2")
 TEST_NS = "urn:ncclient:test"
@@ -210,6 +214,105 @@ class TestNetopeer2GetData(unittest.TestCase):
         # with-origin is only valid for the operational datastore.
         with self.assertRaises(RPCError):
             self.m.get_data("running", filter=self.SETTINGS, with_origin=True)
+
+
+@unittest.skipUnless(SERVER, "set NCCLIENT_NETOPEER2=host:port to run against netopeer2")
+class TestNetopeer2Subscriptions(unittest.TestCase):
+    """RFC 8639 subscriptions and YANG Push (RFC 8641), #711."""
+
+    SETTINGS = ("xpath", ({"t": TEST_NS}, "/t:settings"))
+    CONFIG_CHANGE = ("xpath", ({"n": "urn:ietf:params:xml:ns:yang:ietf-netconf-notifications"},
+                               "/n:netconf-config-change"))
+
+    def setUp(self):
+        self.m = connect()
+        self.addCleanup(self._close)
+        self.updates, self.errors = queue.Queue(), queue.Queue()
+
+    def _close(self):
+        if self.m.connected:
+            self.m.close_session()
+
+    def _subscribe(self, **kwargs):
+        return self.m.establish_subscription(self.updates.put, self.errors.put,
+                                             datastore="running", filter=self.SETTINGS, **kwargs)
+
+    def _set_greeting(self, text):
+        self.m.edit_config(target="candidate", config=settings("<greeting>%s</greeting>" % text))
+        self.m.commit()
+        self.addCleanup(self._remove_settings)
+
+    def _remove_settings(self):
+        if self.m.connected:
+            TestNetopeer2._reset(self)
+
+    def _update(self):
+        return self.updates.get(timeout=10)
+
+    def test_periodic(self):
+        self._set_greeting("periodic")
+        reply = self._subscribe(period=10)
+        update = self._update()
+        self.assertIsInstance(update, YangPushNotification)
+        self.assertEqual((update.kind, update.subscription_id), ("push-update", reply.id))
+        self.assertEqual(update.datastore_ele.findtext("{%s}settings/{%s}greeting"
+                                                       % (TEST_NS, TEST_NS)), "periodic")
+        self.m.modify_subscription(reply.id, datastore="running", period=20)
+        self._update()
+
+    def test_on_change(self):
+        reply = self._subscribe(dampening_period=0, sync_on_start=True)
+        self.assertEqual(self._update().kind, "push-update")  # sync-on-start
+        self._set_greeting("on-change-%d" % reply.id)
+        update = self._update()
+        self.assertEqual(update.kind, "push-change-update")
+        self.assertEqual(update.changes_ele[0].tag,
+                         "{urn:ietf:params:xml:ns:yang:ietf-yang-push}yang-patch")
+
+    def test_delete_drops_what_follows(self):
+        reply = self._subscribe(period=10)
+        self._update()
+        self.m.delete_subscription(reply.id)
+        # netopeer2 follows <ok/> with subscription-terminated: neither it nor
+        # late updates reach the callbacks or the queue.
+        time.sleep(1)
+        while not self.updates.empty():
+            self.assertEqual(self.updates.get().subscription_id, reply.id)
+        self.assertTrue(self.errors.empty())
+        self.assertIsNone(self.m.take_notification(block=False))
+        with self.assertRaises(RPCError) as cm:
+            self.m.delete_subscription(reply.id)
+        self.assertEqual(cm.exception.app_tag, "ietf-subscribed-notifications:no-such-subscription")
+
+    def test_killed_by_another_session(self):
+        reply = self._subscribe(period=1000)
+        with connect() as other:
+            other.kill_subscription(reply.id)
+        ended = self.errors.get(timeout=10)
+        self.assertIsInstance(ended, SubscriptionStateNotification)
+        self.assertEqual((ended.kind, ended.subscription_id),
+                         ("subscription-terminated", reply.id))
+
+    def test_session_killed(self):
+        self._subscribe(period=1000)
+        with connect() as other:
+            other.kill_session(self.m.session_id)
+        self.assertIsInstance(self.errors.get(timeout=10), SessionCloseError)
+
+    def test_stream_without_callback_is_queued(self):
+        self.m.establish_subscription(stream="NETCONF", filter=self.CONFIG_CHANGE)
+        self._set_greeting("stream")
+        n = self.m.take_notification(timeout=10)
+        self.assertEqual(n.notification_ele[1].tag,
+                         "{urn:ietf:params:xml:ns:yang:ietf-netconf-notifications}"
+                         "netconf-config-change")
+
+    def test_async_establish(self):
+        self.m.async_mode = True
+        op = self._subscribe(period=10)
+        self.assertTrue(op.event.wait(10))
+        self.m.async_mode = False
+        self.assertEqual(self._update().subscription_id, op.reply.id)
 
 
 @unittest.skipUnless(SERVER, "set NCCLIENT_NETOPEER2=host:port to run against netopeer2")
