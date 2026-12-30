@@ -133,10 +133,10 @@ relying on deliberately.
       `connect_ioproc`, `call_home`, and `use_libssh=True`. Each got a real docstring (most had none or one
       line), and `connect` is documented as a function. `index.rst` gained the missing `sros` and `ericsson`
       handlers.
-- [ ] **Bug found while documenting:** `manager.connect()` dispatches only `if "host" in kwds`, so
-      `connect("router", ...)` with a positional host returns `None` silently. Documented for now ("pass *host* by
-      keyword"). Fix: fall through to `connect_ssh(*args, **kwds)` when there's no `host` keyword. That's
-      additive (nothing can rely on getting `None`), so it can go in 0.9.
+- [x] **Bug found while documenting:** `manager.connect()` dispatches only `if "host" in kwds`, so
+      `connect("router", ...)` with a positional host returns `None` silently. Fixed in #715: *host* is taken
+      from the first positional argument when not passed by keyword, and dispatched as for `host=`; with no
+      host at all, `connect()` raises `TypeError`. The release note is tracked in 1.10.
 - [x] Document `TLSSession`, `UnixSocketSession` and `LibSSHSession` (marked provisional) in `transport.rst`.
       Also the four exceptions it was missing (`SessionError`, `NetconfFramingError`, `TLSError`,
       `UnixSocketError`). `conf.py` mocks `ssh`, so autodoc doesn't need ssh-python.
@@ -209,6 +209,8 @@ relying on deliberately.
   - fix and behaviour change, #708: a synchronous RPC that times out is no longer kept for the life of the
     session. A reply with an unknown `message-id`, e.g. a late one, is logged and dropped; it used to raise
     `OperationError` on the session thread, which ended the session.
+  - fix, #715: `manager.connect("router", ...)` with a positional host connects, as `connect_ssh()` does;
+    it used to return `None`. Without any host it now raises `TypeError` instead of returning `None`;
   - fix, #710: `replace_namespace()` no longer raises on
     processing instructions or entity references, which broke the Junos handler's `get-schema` workaround;
   - new, provisional, #711: YANG Push and dynamic subscriptions (RFC 8639/8641):

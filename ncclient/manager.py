@@ -307,19 +307,17 @@ def connect(*args, **kwds):
     * ``host='localhost'`` with ``device_params={'name': 'junos', 'local': True}``:
       Junos on-box I/O (:func:`connect_ioproc`).
 
-    Pass *host* by keyword: without a ``host`` keyword, :func:`connect`
-    returns ``None``.
+    *host* may be passed by keyword or positionally.
     """
-    if "host" in kwds:
-        host = kwds["host"]
-        device_params = kwds.get('device_params', {})
-        if host == 'localhost' and device_params.get('name') == 'junos' \
-                and device_params.get('local'):
-            return connect_ioproc(*args, **kwds)
-        elif kwds.pop("use_libssh", False):
-            return connect_libssh(*args, **kwds)
-        else:
-            return connect_ssh(*args, **kwds)
+    host = kwds["host"] if "host" in kwds else (args[0] if args else None)
+    device_params = kwds.get('device_params', {})
+    if host == 'localhost' and device_params.get('name') == 'junos' \
+            and device_params.get('local'):
+        return connect_ioproc(*args, **kwds)
+    elif kwds.pop("use_libssh", False):
+        return connect_libssh(*args, **kwds)
+    else:
+        return connect_ssh(*args, **kwds)
 
 def call_home(*args, **kwds):
     """Wait for a NETCONF server to call home (:rfc:`8071`), then initialize a
