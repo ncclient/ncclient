@@ -241,6 +241,8 @@ relying on deliberately.
     `ncclient.transport.session`, the vendor `rpc` modules and the H3C and Huawei device modules no longer
     re-export `ncclient.xml_`'s names (`from ncclient.operations.rpc import *` no longer brings in `sub_ele`).
     Import them from `ncclient.xml_`. `ncclient.manager` still re-exports them until 1.0.
+  - fix, #721: HP Comware's `cli_display()` and `cli_config()` raise `TypeError` for commands that aren't a `str`
+    or a `list`; they raised `NameError` (`unicode`).
 - [ ] Tag `v0.9.0rc1`, soak, then `v0.9.0`. Release by tag, never in the web UI:
       `git tag -a v0.9.0rc1 -m "ncclient 0.9.0rc1" && git push origin v0.9.0rc1` (one tag by name, never
       `--tags`), approve the `release` deployment, then replace the generated notes with
