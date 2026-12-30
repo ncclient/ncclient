@@ -1,0 +1,34 @@
+test/unit/transport/test_session.py
+  s_a3de1311d496c0::t_a89f53a41434dd 391-399
+  s_a3de1311d496c0::t_5e9290b5af8cf4 1-3,11,315-373,376,379-390,400-402,404-417,419-431
+  s_a3de1311d496c0::t_3fb82480332dd3 374-375,377-378,403,418
+ncclient/operations/session.py
+  s_a3de1311d496c0::t_6a44022a20a2fb 27-29
+test/unit/test_public_api.py
+  s_a3de1311d496c0::t_6a44022a20a2fb 59-60
+ncclient/transport/__init__.py
+  s_a3de1311d496c0::t_6a44022a20a2fb 20,47
+test/unit/operations/test_session.py
+  s_a3de1311d496c0::t_a89f53a41434dd 30-31
+ncclient/transport/session.py
+  s_a3de1311d496c0::t_e7392be783217c 279-280
+  s_a3de1311d496c0::t_6a44022a20a2fb 61-63,100-111,120-121,124,281,284-285,351-353,356,361-378
+  s_a3de1311d496c0::t_295b3419c0a2d9 354-355,357-360
+  s_a3de1311d496c0::t_f344f2e91755dc 379-383
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c6e97bfec635a790b337ee455c680c332c9e1519",
+  "prompts": {},
+  "sessions": {
+    "s_a3de1311d496c0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e7f462d0-83ca-4299-bd38-d650a9ca0d3e",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Einar Nilsen-Nygaard <einarnn@gmail.com>"
+    }
+  }
+}
