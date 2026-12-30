@@ -156,3 +156,22 @@ def test_tls_peer_closes_after_buffered_reply(chunked):
             assert not connection.connected
         finally:
             connection._session.close()
+
+
+def test_tls_close_stops_session_thread():
+    # #707: the session thread used to stay in select() on the closed socket.
+    with netconf_server(1, 1, False) as port:
+        connection = manager.connect_tls(
+            host='127.0.0.1', port=port,
+            certfile=str(CERTS / 'loopback.crt'),
+            keyfile=str(CERTS / 'test.key'),
+            ca_certs=str(CERTS / 'loopback.crt'),
+            protocol=ssl.PROTOCOL_TLS_CLIENT,
+            timeout=2,
+            manager_params={'timeout': 2})
+        assert connection.get().ok  # the server expects one RPC
+        session = connection._session
+        session.close()
+        session.join(2)
+        assert not session.is_alive()
+        assert not connection.connected
