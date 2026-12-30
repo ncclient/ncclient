@@ -78,8 +78,12 @@ Public: the end-user API
     :func:`~ncclient.manager.connect`, :func:`~ncclient.manager.connect_ssh`,
     :func:`~ncclient.manager.connect_tls`, :func:`~ncclient.manager.connect_uds`,
     :func:`~ncclient.manager.call_home`, :func:`~ncclient.manager.connect_ioproc`, and their ``device_params``,
-    ``manager_params``, ``nc_params`` and ``errors_params`` arguments. :data:`~ncclient.manager.OPERATIONS`, as a
-    customisation point.
+    ``manager_params``, ``nc_params``, ``errors_params`` and ``disconnect_listener`` arguments.
+    :data:`~ncclient.manager.OPERATIONS`, as a customisation point.
+
+Disconnect notification
+    :class:`~ncclient.transport.SessionDisconnectListener`, subclassed and passed as ``disconnect_listener``
+    (see :ref:`disconnect_listener`).
 
 :class:`~ncclient.manager.Manager`
     Every operation in :data:`~ncclient.manager.OPERATIONS` (``get``, ``get_config``, ``get_data``,
