@@ -199,6 +199,10 @@ class TestSession(unittest.TestCase):
         ret = obj.get_listener_instance(HelloHandler)
         self.assertEqual(ret, listener)
 
+    def test_transport_read_ready_default(self):
+        # Transports without their own buffering inherit this: wait on select().
+        self.assertFalse(Session([':base:1.0'])._transport_read_ready())
+
     def test_send_connected(self):
         cap = [':candidate']
         obj = Session(cap)
