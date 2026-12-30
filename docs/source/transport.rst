@@ -57,7 +57,7 @@ package (``pip install ncclient[libssh]``). Used by :func:`~ncclient.manager.con
 :func:`~ncclient.manager.connect` with ``use_libssh=True``.
 
 .. warning::
-    The libssh transport is **provisional**: it isn't covered by ncclient's API stability
+    The libssh transport is **provisional**: it isn't covered by ncclient's :doc:`API stability <api_stability>`
     guarantees, and may change in any release.
 
 .. autoclass:: ncclient.transport.libssh.LibSSHSession

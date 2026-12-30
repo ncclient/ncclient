@@ -114,14 +114,17 @@ relying on deliberately.
 
 ### 1.7 Documentation (the bulk of 0.9)
 
-- [ ] Turn `PUBLIC_API_DRAFT.md` into a docs page ("API stability"), linked from `index.rst`.
-- [ ] Write a versioning policy (it can live on the same page):
+- [x] Turn `PUBLIC_API_DRAFT.md` into a docs page ("API stability"), linked from `index.rst`.
+      `docs/source/api_stability.rst`. `PUBLIC_API_DRAFT.md` stays as the record of decisions A–G, with a header
+      pointing at the page.
+- [x] Write a versioning policy (it can live on the same page):
   - SemVer, and what "public" means (point at the tiers);
   - deprecation window: at least one minor release with a `DeprecationWarning` before removal;
   - Python support policy (`>=3.11` from 0.9.0; see 1.8);
   - where release notes live (GitHub releases).
 
-  Then close #417 with a link to it.
+  Then close #417 with a link to it. Policy written (same page, including the 0.9 deprecations table); close
+  #417 once it's live on Read the Docs.
 - [x] Document the missing entry points in `manager.rst`: `connect_tls`, `connect_uds`, `connect_libssh`,
       `connect_ioproc`, `call_home`, and `use_libssh=True`. Each got a real docstring (most had none or one
       line), and `connect` is documented as a function. `index.rst` gained the missing `sros` and `ericsson`
@@ -216,7 +219,8 @@ Give users time on 0.9.0's warnings before starting this phase; how long is the 
       CI job that installs the minimum versions.
 - [ ] Update `test/unit/test_public_api.py`: `__all__` assertions for the new lists, keyword-only signatures,
       removed names gone.
-- [ ] Update `PUBLIC_API_DRAFT.md`'s successor (the docs page) to say "1.0" rather than "draft".
+- [ ] Update `docs/source/api_stability.rst` for 1.0: SemVer applies, the 0.9 deprecations are removed, and the new
+      `__all__` lists are in place.
 
 ### Quality gates before tagging rc1
 
@@ -264,4 +268,4 @@ None of these blocks 1.0, and all can be added without breaking anything.
 | Where | Question | Recommendation |
 |---|---|---|
 | Phase 2 | How long 0.9.0's warnings get before 1.0.0rc1 | At least one quarter, so downstream projects see the warnings in a release cycle |
-| 1.0 API | Is `Manager.__getattr__`'s catch-all public? Any unknown attribute is sent as an RPC (`m.get_confg()` sends `<get-confg/>`, and `hasattr(m, "x")` is always `True`) | Keep it and document it as public in `PUBLIC_API_DRAFT.md` §2.2; removing it would break code that depends on it, and `m.rpc()` covers the explicit case |
+| 1.0 API | Is `Manager.__getattr__`'s catch-all public? Any unknown attribute is sent as an RPC (`m.get_confg()` sends `<get-confg/>`, and `hasattr(m, "x")` is always `True`) | Keep it and document it as public in `docs/source/api_stability.rst` (`extending.rst` already describes it); removing it would break code that depends on it, and `m.rpc()` covers the explicit case |

@@ -65,6 +65,7 @@ Contents:
 
     manager
     api
+    api_stability
 
 Indices and tables
 ------------------
