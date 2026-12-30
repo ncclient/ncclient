@@ -251,8 +251,10 @@ class RPCReplyListener(SessionListener): # internal use
             if tag != qualify("rpc-reply"):
                 return
         if "message-id" not in attrs:
-            # required attribute so raise OperationError
-            raise OperationError("Could not find 'message-id' attribute in <rpc-reply>")
+            # No way to tell which RPC it answers, e.g. a server's reply to an
+            # <rpc> it couldn't parse. Raising here would end the session (#726).
+            self.logger.warning("Dropping <rpc-reply> without a 'message-id': %s", raw)
+            return
         else:
             id = attrs["message-id"]  # get the msgid
             with self._lock:

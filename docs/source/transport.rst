@@ -74,6 +74,8 @@ Malformed messages
 NETCONF messages must be well-formed XML in UTF-8 (:rfc:`6241` section 3). A received message that isn't fails
 only the RPC it answers, at once, with :exc:`UnicodeDecodeError` or lxml's :exc:`~lxml.etree.XMLSyntaxError`, and
 the session carries on. A message without a ``message-id``, such as a notification, is logged and dropped.
+So is a well-formed ``<rpc-reply>`` that no pending RPC is waiting for: one without a ``message-id``, which
+leaves the RPC it answers to time out, or a late reply to an RPC that has already timed out.
 Before the server's ``<hello>``, a message that isn't UTF-8 ends the session. For a device that sends another
 encoding, see :ref:`decoding_messages`.
 

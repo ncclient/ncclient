@@ -214,6 +214,19 @@ class TestUnattributableReplies(_FakeServer, unittest.TestCase):
             self.assert_carries_on(m)
         self.assertIn("unknown 'message-id'", '\n'.join(logs.output))
 
+    def test_reply_without_message_id(self):
+        # E.g. a server's malformed-message error for an <rpc> it couldn't parse.
+        no_id = (b'<rpc-reply xmlns="urn:ietf:params:xml:ns:netconf:base:1.0"><rpc-error>'
+                 b'<error-type>rpc</error-type><error-tag>malformed-message</error-tag>'
+                 b'<error-severity>error</error-severity></rpc-error></rpc-reply>')
+        for name, connect in (('default', self.connect), ('junos SAX', self.junos_sax)):
+            with self.subTest(handler=name):
+                m = connect()
+                with self.assertLogs('ncclient.operations.rpc', 'WARNING') as logs:
+                    self.time_out_then_reply(m, lambda id: no_id)
+                    self.assert_carries_on(m)
+                self.assertIn("without a 'message-id'", '\n'.join(logs.output))
+
 
 class Latin1DeviceHandler(DefaultDeviceHandler):
     """An on-demand handler that accepts ISO-8859-1, as in examples/base/nc14.py."""
