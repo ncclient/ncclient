@@ -303,7 +303,25 @@ Give users time on 0.9.0's warnings before starting this phase; how long is the 
 None of these blocks 1.0, and all can be added without breaking anything.
 
 - ~~#612 disconnect notification (callback or listener on `connect()`).~~ Done in 0.9.0 (#706).
-- #225 futures-style async RPCs.
+- **DECIDED (2026-12-30): #225 futures-style async RPCs, in 1.1**, not 0.9.0 (rc1 is out) or 1.0 (removals only).
+  The `RPC` that `async_mode` returns becomes a future:
+  - `result(timeout=None)`: the synchronous half of `_request()`, moved unchanged, so the synchronous path is
+    `return self.result(self._timeout)`;
+  - `done()`, and `add_done_callback(fn)`, called once the reply or error arrives (at once if it has);
+  - `__await__`, bridged with `loop.call_soon_threadsafe`, for `await m.get_config(...)` and `asyncio.gather()`.
+
+  Semantics: in async mode, a `result(timeout)` that gives up waiting leaves the RPC pending, as
+  `concurrent.futures` does; only the synchronous path unregisters it (#708). Provisional in its first release.
+  First commit: `RPCReplyListener.callback()` delivers the reply while holding its non-reentrant `Lock`, so a done
+  callback that sends another RPC would deadlock the session thread; pop the RPC under the lock and deliver it
+  outside. Not a live bug before this (nothing in `deliver_reply()` takes that lock). Document that `connect()`
+  and `close_session()` still block (use `asyncio.to_thread`), and that parsing a huge reply in `result()` blocks
+  the event loop.
+- **Non-goal for the core package: native asyncio** (an `AsyncManager` on asyncio transports). It is the only
+  answer to #582's scale limit (2 threads per session, about 4K devices on 16 cores), and futures don't change
+  the thread count. But paramiko is thread-based, so SSH would need a second stack on asyncssh (check its
+  licence), device handlers' paramiko `connect` parameters would need mapping, and the test matrix would roughly
+  double. If it's ever built, it's a separate package or a provisional transport.
 - ~~#538 / #450 `<get-data>` (NMDA, RFC 8526).~~ Done in 0.9.0 (#698).
 - ~~#500 YANG-Push (RFC 8639/8641).~~ Moved to 0.9.x as #711 (see 1.2).
 - #179 Junos `get_configuration` attributes (`inherit`, `groups`, `database`).
