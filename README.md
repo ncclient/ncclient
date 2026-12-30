@@ -48,8 +48,6 @@ by [Leonidas Poulopoulos (@leopoul)](http://ncclient.org) and Einar Nilsen-Nygaa
 * Python 3.11+
 * paramiko 3.2+
 * lxml 4.9.3+
-* libxml2
-* libxslt
 * Optional: ssh-python 1.1.1+, for the provisional libssh transport (`pip install ncclient[libssh]`)
 
 **paramiko 5 and old devices:** paramiko 5.0 removed the SHA-1 `ssh-rsa` signature algorithm entirely. RSA key
@@ -57,10 +55,9 @@ authentication to devices that only accept `ssh-rsa` fails with `Unable to agree
 ncclient option can restore it (`disabled_algorithms` can only disable algorithms). Use `pip install "paramiko<5"`
 for such devices, or switch them to an Ed25519 or ECDSA key or to RSA with SHA-2.
 
-If you are on Debian/Ubuntu install the following libs (via aptitude or apt-get):
-
-* libxml2-dev
-* libxslt1-dev
+lxml's wheels include libxml2 and libxslt, so pip needs nothing else on Linux, Windows or macOS. Only if pip has
+to build lxml from source, because there's no wheel for your platform, do you need a C compiler and their
+development packages (on Debian/Ubuntu, `libxml2-dev` and `libxslt1-dev`).
 
 ## Installation
 
