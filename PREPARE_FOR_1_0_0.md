@@ -62,6 +62,10 @@ Work through the phases in order. Items marked **DECISION** need a maintainer ca
       it's what #540 would have broken. Put it in `test/unit/test_public_api.py`.
       `test_vendor_operations_take_precedence` pins those, plus any vendor operation that shadows a base one on
       every public device handler; a concrete `Manager.commit` makes it fail.
+- [ ] #711: YANG Push and subscribed notifications (RFC 8639/8641), superseding the CiscoDevNet fork (#500). The new
+      API is provisional in 0.9.x, and the fork's pre-RFC dialect becomes an IOS XE vendor operation. It doesn't
+      block `v0.9.0rc1`: it goes in 0.9.0 if it's ready by then, otherwise in a 0.9.x release. Accepted breakage:
+      `establish_subscription` and the other subscription method names stop reaching the catch-all RPC.
 
 ### 1.3 Deprecations (warn in 0.9, remove in 1.0)
 
@@ -254,10 +258,10 @@ Give users time on 0.9.0's warnings before starting this phase; how long is the 
 
 None of these blocks 1.0, and all can be added without breaking anything.
 
-- #612 disconnect notification (callback or listener on `connect()`).
+- ~~#612 disconnect notification (callback or listener on `connect()`).~~ Done in 0.9.0 (#706).
 - #225 futures-style async RPCs.
 - ~~#538 / #450 `<get-data>` (NMDA, RFC 8526).~~ Done in 0.9.0 (#698).
-- #500 YANG-Push (RFC 8639/8641).
+- ~~#500 YANG-Push (RFC 8639/8641).~~ Moved to 0.9.x as #711 (see 1.2).
 - #179 Junos `get_configuration` attributes (`inherit`, `groups`, `database`).
 - #475 more `ssh_config` support (e.g. `ProxyJump`). Keep `ssh_config` opt-in for good: making it the default is
   a behaviour change that's hard to justify.
