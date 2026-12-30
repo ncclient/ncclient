@@ -181,9 +181,10 @@ jobs:
           python-version: ${{ matrix.python-version }}
 
       - name: Install Dependencies
+        # With the libssh extra, so the libssh tests count towards coverage.
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -e .[test]
+          python -m pip install --only-binary ssh-python -e .[test,libssh]
           python -m pip install -U coverage==7.6.12 coveralls==4.0.1
 
       - name: Run Check Scripts

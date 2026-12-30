@@ -286,6 +286,49 @@ class TestRPC(unittest.TestCase):
         self.assertEqual(result, obj)
 
     @patch('ncclient.transport.Session.send')
+    def test_rpc_async_set_after_creation(self, mock_send):
+        device_handler, session = self._mock_device_handler_and_session()
+        obj = RPC(session, device_handler)
+        obj.is_async = True
+        self.assertTrue(obj.is_async)
+        with patch.object(obj.event, "wait") as wait:
+            self.assertIs(obj._request(new_ele("commit")), obj)
+        wait.assert_not_called()
+
+    @patch('ncclient.transport.Session.send')
+    @patch(patch_str)
+    def test_rpc_raise_mode_and_timeout_set_after_creation(self, mock_thread, mock_send):
+        device_handler, session = self._mock_device_handler_and_session()
+        obj = RPC(session, device_handler)  # RaiseMode.NONE, timeout=30
+        obj.raise_mode = RaiseMode.ALL
+        obj.timeout = 5
+        obj.deliver_reply(
+            '<rpc-reply xmlns="urn:ietf:params:xml:ns:netconf:base:1.0">'
+            '<rpc-error><error-severity>warning</error-severity>'
+            '<error-message>just a warning</error-message></rpc-error></rpc-reply>')
+        with patch.object(obj.event, "wait") as wait:
+            with self.assertRaises(RPCError) as ctx:
+                obj._request(new_ele("commit"))
+        wait.assert_called_once_with(5)
+        # RPCError.xml is the <rpc-error> element.
+        self.assertEqual(ctx.exception.xml.tag, qualify("rpc-error"))
+        self.assertEqual(ctx.exception.xml.findtext(qualify("error-message")), "just a warning")
+
+    @patch('ncclient.transport.Session.send')
+    @patch(patch_str)
+    def test_generic_rpc_element_with_config(self, mock_thread, mock_send):
+        device_handler, session = self._mock_device_handler_and_session()
+        obj = GenericRPC(session, device_handler, timeout=0)
+        obj._reply = RPCReply(xml1)
+        command = new_ele("load-configuration")
+        sub_ele(command, "format").text = "xml"
+        obj.request(command, config='<config><top xmlns="urn:mod1"/></config>')
+        sent = to_ele(mock_send.call_args[0][0])
+        self.assertEqual([c.tag for c in sent], [qualify("load-configuration")])
+        self.assertEqual([c.tag for c in sent[0]], [qualify("format"), "config"])
+        self.assertEqual([c.tag for c in sent[0][1]], ["{urn:mod1}top"])
+
+    @patch('ncclient.transport.Session.send')
     @patch(patch_str)
     def test_rpc_timeout_error(self, mock_thread, mock_send):
         device_handler, session = self._mock_device_handler_and_session()

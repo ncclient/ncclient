@@ -246,6 +246,12 @@ relying on deliberately.
     or a `list`; they raised `NameError` (`unicode`).
   - dependencies: lxml's floor is 4.9.3 (was 3.3.0, which doesn't build on Python 3.11); paramiko 3.2.0 and
     ssh-python 1.1.1 are unchanged. CI now tests these minimum versions.
+  - fix and behaviour change, #726: a late reply no longer ends the session with the Junos handler's
+    `use_filter=True` SAX parser either (a regression in 0.9.0rc1 from #708); an `<rpc-reply>` without a
+    `message-id` is logged and dropped, and the RPC it answers times out. It used to raise on the session
+    thread, which ended the session;
+  - fix: setting `rpc.is_async = True` on an operation raised `AttributeError` (it checked a `can_pipeline`
+    that no session has).
 - [ ] Tag `v0.9.0rc1`, soak, then `v0.9.0`. `v0.9.0rc1`: tagged and published 2026-12-30 (PyPI pre-release,
       GitHub pre-release with the notes; `releases/latest` is still v0.8.0). Release by tag, never in the web UI:
       `git tag -a v0.9.0rc1 -m "ncclient 0.9.0rc1" && git push origin v0.9.0rc1` (one tag by name, never

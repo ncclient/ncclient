@@ -251,8 +251,10 @@ class RPCReplyListener(SessionListener): # internal use
             if tag != qualify("rpc-reply"):
                 return
         if "message-id" not in attrs:
-            # required attribute so raise OperationError
-            raise OperationError("Could not find 'message-id' attribute in <rpc-reply>")
+            # No way to tell which RPC it answers, e.g. a server's reply to an
+            # <rpc> it couldn't parse. Raising here would end the session (#726).
+            self.logger.warning("Dropping <rpc-reply> without a 'message-id': %s", raw)
+            return
         else:
             id = attrs["message-id"]  # get the msgid
             with self._lock:
@@ -469,8 +471,6 @@ class RPC:
 
     def __set_async(self, async_mode=True):
         self._async = async_mode
-        if async_mode and not self._session.can_pipeline:
-            raise UserWarning('Asynchronous mode not supported for this device/session')
 
     def __set_raise_mode(self, mode):
         assert(mode in (RaiseMode.NONE, RaiseMode.ERRORS, RaiseMode.ALL))

@@ -351,6 +351,15 @@ class TestLibSSHSessionConnect(unittest.TestCase):
         self.assertIn("eof", str(wrapped))
         self.assertIs(wrapped.__cause__, error)
 
+    def test_connection_refused(self):
+        listener = socket.socket()
+        listener.bind(("127.0.0.1", 0))
+        port = listener.getsockname()[1]
+        listener.close()  # nothing listens on port now
+        session = libssh.LibSSHSession(DefaultDeviceHandler())
+        with self.assertRaisesRegex(libssh.SSHError, "Could not open socket to 127.0.0.1:%d" % port):
+            session.connect(host="127.0.0.1", port=port, username="user", bind_addr="127.0.0.1")
+
 
 def _known_hosts_home(test, lines):
     """Point ~/.ssh/known_hosts at a temp file holding *lines* (None: no file)."""
@@ -595,6 +604,97 @@ class TestLibSSHHostKeyVerificationEndToEnd(unittest.TestCase):
             lambda port, key: [_known_hosts_line("[127.0.0.1]:%d" % port, key)])
         self.assertNotIn("error", result, result.get("error"))
         self.assertTrue(result["ok"])
+
+
+@unittest.skipUnless(HAVE_SSH_PYTHON, "requires ssh-python")
+class TestLibSSHAuthenticationEndToEnd(unittest.TestCase):
+    """Authentication over libssh against a real server, which accepts the
+    password "password" and the key ``key``. connect() tries the password, the
+    key file, the base64 key and the agent in turn, until one is accepted.
+    The server's host key is verified with *hostkey_b64*.
+    """
+
+    DEADLINE = 60
+
+    @classmethod
+    def setUpClass(cls):
+        cls.key = paramiko.ECDSAKey.generate()
+        cls.other_key = paramiko.ECDSAKey.generate()
+
+    def key_file(self, key):
+        """Write *key* to a private key file; return its path."""
+        tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, tmp)
+        path = os.path.join(tmp, "id_ecdsa")
+        key.write_private_key_file(path)
+        return path
+
+    def key_base64(self, key):
+        """*key* as key_base64 takes it: the contents of its private key file."""
+        with open(self.key_file(key), "rb") as f:
+            return f.read()
+
+    def connect(self, **kwargs):
+        """Connect to a new server with *kwargs* and do a discard-changes.
+        Returns whether it succeeded, or raises what connecting raised."""
+        from ncclient import manager
+
+        server_script = os.path.join(os.path.dirname(__file__), "libssh_netconf_server.py")
+        server = subprocess.Popen([sys.executable, server_script, self.key.get_base64()],
+                                  stdout=subprocess.PIPE)
+        self.addCleanup(server.stdout.close)
+        self.addCleanup(server.wait, 10)
+        self.addCleanup(server.kill)
+        port = int(server.stdout.readline())
+        host_key = server.stdout.readline().decode().strip()
+        kwargs = dict(dict(host="127.0.0.1", port=port, username="user", hostkey_b64=host_key,
+                           allow_agent=False, use_libssh=True), **kwargs)
+        result = {}
+
+        def client():
+            try:
+                with manager.connect(**kwargs) as m:
+                    result["ok"] = m.discard_changes().ok
+            except Exception as e:  # raised below
+                result["error"] = e
+
+        worker = threading.Thread(target=client, daemon=True)
+        worker.start()
+        worker.join(self.DEADLINE)
+        self.assertFalse(worker.is_alive(), "libssh client hung")
+        if "error" in result:
+            raise result["error"]
+        return result["ok"]
+
+    def test_key_filename(self):
+        self.assertTrue(self.connect(key_filename=self.key_file(self.key)))
+
+    def test_key_base64(self):
+        self.assertTrue(self.connect(key_base64=self.key_base64(self.key)))
+
+    def test_wrong_password_falls_back_to_key(self):
+        self.assertTrue(self.connect(password="wrong", key_filename=self.key_file(self.key)))
+
+    def test_bad_key_file_falls_back_to_base64_key(self):
+        self.assertTrue(self.connect(key_filename=self.key_file(self.other_key),
+                                     key_base64=self.key_base64(self.key)))
+
+    def test_every_credential_refused(self):
+        for credentials in (
+                # Keys the server doesn't accept.
+                dict(key_filename=self.key_file(self.other_key),
+                     key_base64=self.key_base64(self.other_key)),
+                # Keys that can't be read.
+                dict(key_filename=os.path.join(tempfile.gettempdir(), "no-such-key"),
+                     key_base64=b"not a key")):
+            with self.subTest(credentials=sorted(credentials)):
+                with self.assertRaisesRegex(libssh.AuthenticationError,
+                                            "Authentication failed for user user"):
+                    self.connect(password="wrong", **credentials)
+
+    def test_wrong_host_key_is_refused(self):
+        with self.assertRaises(libssh.SSHUnknownHostError):
+            self.connect(password="password", hostkey_b64=self.other_key.get_base64())
 
 
 if __name__ == "__main__":

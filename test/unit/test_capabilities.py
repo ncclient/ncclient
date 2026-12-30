@@ -50,6 +50,22 @@ class TestCapabilities(unittest.TestCase):
             schemes("urn:example:url?scheme=http,ftp&foo=1"), ["http", "ftp"]
         )
 
+    def test_add_and_remove(self):
+        candidate = "urn:ietf:params:netconf:capability:candidate:1.0"
+        capabilities = Capabilities([])
+        capabilities.add(candidate)
+        self.assertIn(":candidate", capabilities)
+        capabilities.remove(candidate)
+        self.assertNotIn(":candidate", capabilities)
+        self.assertNotIn(candidate, capabilities)
+        capabilities.remove(candidate)  # not there: nothing to do
+
+    def test_parameter_without_value_is_logged_and_skipped(self):
+        with self.assertLogs("ncclient.capabilities", "ERROR") as logs:
+            capability = Capability.from_uri("urn:example:cap?module=foo&revision")
+        self.assertEqual(capability.parameters, {"module": "foo"})
+        self.assertIn("Invalid parameter 'revision'", logs.output[0])
+
 
 if __name__ == "__main__":
     unittest.main()

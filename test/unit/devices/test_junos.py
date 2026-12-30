@@ -105,3 +105,36 @@ class TestJunosDevice(unittest.TestCase):
 
         expected = 'undefined: not an error message in the reply. Enable debug'
         self.assertEqual(expected, str(self.obj.handle_raw_dispatch(xml4)))
+
+
+class TestJunosGetSchemaWorkaround(unittest.TestCase):
+    """fix_get_schema_reply(), applied as RPC.deliver_reply() applies it: some
+    Junos versions put <data> in the wrong namespace (#710 broke this once)."""
+
+    SCHEMA = 'module m { namespace "urn:m"; prefix m; }'
+
+    def parse(self, data):
+        from ncclient.operations.retrieve import GetSchemaReply
+        reply = GetSchemaReply('<nc:rpc-reply xmlns:nc="urn:ietf:params:xml:ns:netconf:base:1.0" '
+                               'message-id="1">%s</nc:rpc-reply>' % data)
+        reply.set_parsing_error_transform(
+            JunosDeviceHandler({}).reply_parsing_error_transform(GetSchemaReply))
+        reply.parse()
+        return reply
+
+    def test_data_in_the_base_namespace(self):
+        # The default: Junos without "set system services netconf rfc-compliant".
+        with self.assertLogs('ncclient.devices.junos', 'WARNING'):
+            reply = self.parse('<nc:data>%s</nc:data>' % self.SCHEMA)
+        self.assertEqual(reply.data, self.SCHEMA)
+
+    def test_data_without_a_namespace(self):
+        # With rfc-compliant set.
+        reply = self.parse('<data xmlns:ncm="urn:ietf:params:xml:ns:yang:ietf-netconf-monitoring">%s</data>'
+                           % self.SCHEMA)
+        self.assertEqual(reply.data, self.SCHEMA)
+
+    def test_anything_else_is_left_alone(self):
+        # Not the known quirk, so the original parsing error stands.
+        with self.assertRaises(AttributeError):
+            self.parse('<nc:data>a</nc:data><nc:data>b</nc:data>')

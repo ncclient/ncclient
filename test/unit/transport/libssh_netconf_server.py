@@ -4,6 +4,9 @@ Prints the listening port, then its base64 host key, on stdout, then serves a
 single client: sends <hello> (base:1.0, base:1.1, :candidate), reads the client
 <hello>, then answers every 1.1-framed <rpc> with <ok/>. After replying to <close-session/> it sends EOF and
 closes the channel. Uses paramiko's default 2 MB channel window, like OpenSSH.
+
+Accepts the password "password" and, if one is given as the only argument, the
+public key with that base64 encoding.
 """
 import re
 import socket
@@ -22,11 +25,19 @@ done = threading.Event()
 
 
 class Server(paramiko.ServerInterface):
+    def __init__(self, authorized_key):
+        self.authorized_key = authorized_key
+
     def get_allowed_auths(self, username):
-        return "password"
+        return "password,publickey"
 
     def check_auth_password(self, username, password):
-        return paramiko.AUTH_SUCCESSFUL
+        return paramiko.AUTH_SUCCESSFUL if password == "password" else paramiko.AUTH_FAILED
+
+    def check_auth_publickey(self, username, key):
+        if key.get_base64() == self.authorized_key:
+            return paramiko.AUTH_SUCCESSFUL
+        return paramiko.AUTH_FAILED
 
     def check_channel_request(self, kind, chanid):
         return paramiko.OPEN_SUCCEEDED
@@ -90,7 +101,7 @@ def main():
     transport = paramiko.Transport(conn)
     transport.add_server_key(host_key)
     transport.set_subsystem_handler("netconf", Netconf)
-    transport.start_server(server=Server())
+    transport.start_server(server=Server(sys.argv[1] if len(sys.argv) > 1 else None))
     channel = transport.accept(30)  # keep a reference: paramiko closes channels on GC
     done.wait(120)
     del channel
