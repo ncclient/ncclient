@@ -1,2 +1,2 @@
 paramiko>=3.2.0
-lxml>=3.3.0
+lxml>=4.9.3

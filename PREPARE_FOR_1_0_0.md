@@ -243,6 +243,8 @@ relying on deliberately.
     Import them from `ncclient.xml_`. `ncclient.manager` still re-exports them until 1.0.
   - fix, #721: HP Comware's `cli_display()` and `cli_config()` raise `TypeError` for commands that aren't a `str`
     or a `list`; they raised `NameError` (`unicode`).
+  - dependencies: lxml's floor is 4.9.3 (was 3.3.0, which doesn't build on Python 3.11); paramiko 3.2.0 and
+    ssh-python 1.1.1 are unchanged. CI now tests these minimum versions.
 - [ ] Tag `v0.9.0rc1`, soak, then `v0.9.0`. Release by tag, never in the web UI:
       `git tag -a v0.9.0rc1 -m "ncclient 0.9.0rc1" && git push origin v0.9.0rc1` (one tag by name, never
       `--tags`), approve the `release` deployment, then replace the generated notes with
@@ -263,8 +265,9 @@ Give users time on 0.9.0's warnings before starting this phase; how long is the 
       §2. This narrows `import *`, which is why it waits for 1.0. ncclient's own `from ncclient.xml_ import *`
       lines are already explicit imports, except `manager`'s compatibility re-export, which goes with its
       `__all__`.
-- [ ] Set dependency floors that are actually tested (`lxml>=3.3.0` is a 2014 release nothing tests), and add a
-      CI job that installs the minimum versions.
+- [x] Set dependency floors that are actually tested (`lxml>=3.3.0` is a 2014 release nothing tests), and add a
+      CI job that installs the minimum versions. Done for 0.9.0: `lxml>=4.9.3`; `check_min_deps` installs the
+      `pyproject.toml` floors on Python 3.11, on Linux (with `[libssh]`) and Windows.
 - [ ] Update `test/unit/test_public_api.py`: `__all__` assertions for the new lists, keyword-only signatures,
       removed names gone.
 - [ ] Update `docs/source/api_stability.rst` for 1.0: SemVer applies, the 0.9 deprecations are removed, and the new
