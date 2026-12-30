@@ -1,0 +1,21 @@
+pyproject.toml
+  s_a3de1311d496c0::t_d83434ab56efea 9
+PREPARE_FOR_1_0_0.md
+  s_a3de1311d496c0::t_ac68d85eab0396 130,132-133
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "50fc5c8899f160ac5a4149975c6b8e97480ae02f",
+  "prompts": {},
+  "sessions": {
+    "s_a3de1311d496c0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e7f462d0-83ca-4299-bd38-d650a9ca0d3e",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Einar Nilsen-Nygaard <einarnn@gmail.com>"
+    }
+  }
+}
