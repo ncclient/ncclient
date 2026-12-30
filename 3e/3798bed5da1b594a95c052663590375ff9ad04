@@ -1,0 +1,25 @@
+notes.md
+  s_61191249b18b8e::t_25e8a312aa2edb 36
+ncclient/transport/third_party/junos/parser.py
+  s_61191249b18b8e::t_2791450af0b162 35,142
+test/unit/test_xml_.py
+  s_61191249b18b8e::t_64b0bcc7e64830 3-4,6,10,310-385
+ncclient/xml_.py
+  s_61191249b18b8e::t_aef7af03795cf6 32-36,39-40,140,257-258,270-271,276
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3e3798bed5da1b594a95c052663590375ff9ad04",
+  "prompts": {},
+  "sessions": {
+    "s_61191249b18b8e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "106ad492-42d4-4c99-bc8c-6b89c01fd79f",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Einar Nilsen-Nygaard <einarnn@gmail.com>"
+    }
+  }
+}
