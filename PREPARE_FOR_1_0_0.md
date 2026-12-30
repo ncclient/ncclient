@@ -192,7 +192,7 @@ relying on deliberately.
 
 - [ ] Release notes covering: #593 shim, `TransportPermissionError`, the positional-`connect()` warning, the
       `scp()`/`csr` deprecations, the behaviour fixes in 1.4, the Python 3.11 floor, and the planned 1.0 removals.
-      Also:
+      Drafted in `notes.md`, which also covers #705; to be edited by the maintainer before tagging. Also:
   - new: `get_data()` / `GetDataReply` (RFC 8526, #698);
   - behaviour change, #699: a combined `RPCError` (several `<rpc-error>`s) reports `severity == 'warning'` when
     every error is a warning, and its `type`, `tag`, `app_tag`, `path` and `info` are `None` instead of raising
@@ -247,8 +247,12 @@ relying on deliberately.
     ssh-python 1.1.1 are unchanged. CI now tests these minimum versions.
 - [ ] Tag `v0.9.0rc1`, soak, then `v0.9.0`. Release by tag, never in the web UI:
       `git tag -a v0.9.0rc1 -m "ncclient 0.9.0rc1" && git push origin v0.9.0rc1` (one tag by name, never
-      `--tags`), approve the `release` deployment, then replace the generated notes with
-      `gh release edit <tag> --notes-file notes.md`. A PyPI version can't be re-uploaded: yank and bump instead.
+      `--tags`), approve the `release` deployment, then add the contents of `notes.md` above the generated notes
+      ("What's Changed", "New Contributors"), keeping those. A PyPI version can't be re-uploaded: yank and bump
+      instead.
+  - For `v0.9.0`: drop the release-candidate line at the top of `notes.md`, and point its docs links at
+    Read the Docs `v0.9.0` instead of `latest`.
+  - After `v0.9.0` is released, delete `notes.md`.
 
 ---
 
