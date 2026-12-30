@@ -268,6 +268,16 @@ class RPCReplyListener(SessionListener): # internal use
                 # if no error delivering, can del the reference to the RPC
                 del self._id2rpc[id]
 
+    def _fail(self, id, err):
+        """Fail the RPC *id* alone with *err*, e.g. for a reply that can't be
+        decoded or parsed (#718). Return whether there was one."""
+        with self._lock:
+            rpc = self._id2rpc.pop(id, None)
+        if rpc is None:
+            return False
+        rpc.deliver_error(err)
+        return True
+
     def errback(self, err):
         with self._lock:
             rpcs = list(self._id2rpc.values())

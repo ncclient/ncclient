@@ -15,6 +15,7 @@
 
 
 import logging
+import re
 from threading import Thread, Lock, Event
 from queue import Queue, Empty
 
@@ -78,7 +79,7 @@ class Session(Thread):
                 self._dispatch_error(device_handled_raw)
                 return
             else:
-                self.logger.error('error parsing dispatch message: %s', e)
+                self._dispatch_malformed(raw, e)
                 return
         self.logger.debug('dispatching message to different listeners: %s',
                           raw)
@@ -87,6 +88,29 @@ class Session(Thread):
         for l in listeners:
             self.logger.debug('dispatching message to listener: %r', l)
             l.callback(root, raw) # no try-except; fail loudly if you must!
+
+    def _dispatch_malformed(self, raw, err):
+        """Handle a message that isn't UTF-8 (*raw* is bytes) or whose root
+        element can't be parsed (*raw* is a str), *err* saying why (#718).
+
+        Fail only the RPC it answers, found by its message-id, with *err*, and
+        carry on: framing is done on bytes, so the next message is intact.
+        Before the server's <hello>, behave as ncclient always has: a message
+        that isn't UTF-8 ends the session, one that can't be parsed is logged."""
+        if not self._established:
+            if isinstance(raw, bytes):
+                raise err
+            self.logger.error('error parsing dispatch message: %s', err)
+            return
+        id = _message_id(raw)
+        if id is not None:
+            with self._lock:
+                listeners = list(self._listeners)
+            for l in listeners:
+                fail = getattr(l, '_fail', None)  # RPCReplyListener
+                if fail is not None and fail(id, err):
+                    return
+        self.logger.warning('dropping a malformed message (%s): %r', err, raw[:200])
 
     def _dispatch_error(self, err):
         with self._lock:
@@ -433,6 +457,23 @@ class HelloHandler(SessionListener):
                         if uri:
                             capabilities.append(uri)
         return sid, Capabilities(capabilities)
+
+
+# The message-id attribute in the start tag of a message's root element, after
+# an optional BOM, the XML declaration, processing instructions and comments
+# (RFC 6241 forbids a DOCTYPE).
+_MESSAGE_ID_RE = re.compile(
+    r'(?:\ufeff|\xef\xbb\xbf)?(?:\s|<\?.*?\?>|<!--.*?-->)*'
+    r'<[^?!][^>]*?\smessage-id\s*=\s*(["\'])(.*?)\1', re.S)
+
+
+def _message_id(raw):
+    """The message-id of *raw*, a str or bytes in any ASCII-compatible
+    encoding, without parsing it; None if it has none."""
+    if isinstance(raw, bytes):
+        raw = raw.decode('latin-1')  # never fails, and keeps ASCII as is
+    match = _MESSAGE_ID_RE.match(raw)
+    return match.group(2) if match else None
 
 
 class _Subscription:
