@@ -130,6 +130,8 @@ Presence of capabilities is verified to the extent possible, and you can expect 
 
        `poweroff_machine` is mapped to :class:`~ncclient.operations.PoweroffMachine`
 
+    .. automethod:: execute
+
     .. automethod:: locked(target)
 
     .. automethod:: take_notification(block=True, timeout=None)

@@ -392,6 +392,11 @@ class Manager:
         self._raise_mode = mode
 
     def execute(self, cls, *args, **kwds):
+        """Run the operation *cls*, an :class:`~ncclient.operations.RPC`
+        subclass, with this manager's session, device handler, timeout,
+        raise mode, async mode and *huge_tree* setting. *args* and *kwds* go
+        to its ``request()``. See :doc:`extending`.
+        """
         return cls(self._session,
                    device_handler=self._device_handler,
                    async_mode=self._async_mode,

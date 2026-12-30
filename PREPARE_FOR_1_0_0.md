@@ -135,8 +135,11 @@ relying on deliberately.
       `UnixSocketError`). `conf.py` mocks `ssh`, so autodoc doesn't need ssh-python.
 - [x] Drop the hard-coded `SSHSession.connect()` signature in `transport.rst`; it shows a non-existent `hostkey`
       and misses 9 parameters. Let autodoc generate it, and remove the "keep in sync" comment in `ssh.py`.
-- [ ] Write `extending.rst` (currently a single "TODO"): device handlers and their hooks, `SessionListener`,
+- [x] Write `extending.rst` (currently a single "TODO"): device handlers and their hooks, `SessionListener`,
       custom operations by subclassing `RPC` (`_request`, `_assert`, `DEPENDS`, `REPLY_CLS`), vendor operations.
+      Also vendor-operation precedence, the catch-all `__getattr__` RPC, and that new transports aren't a stable
+      extension point yet. Its examples were run against a mocked session. `Manager.execute` got a docstring and
+      a `manager.rst` entry.
 - [x] Fix the PyPI page. It renders `README.rst`, which still says "Python 2.7 or Python 3.4+" and stops at 0.6.
       Either point `readme` in `pyproject.toml` at `README.md`, or bring `README.rst` up to date. One README is
       better than two. `readme` now points at `README.md` and `README.rst` is gone; `twine check` passes and the
