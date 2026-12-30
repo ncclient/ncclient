@@ -329,10 +329,25 @@ def call_home(*args, **kwds):
     Listens on the local address *host* and *port* (default 4334) for a
     single incoming connection, waiting up to *timeout* seconds (default 10).
     The accepted socket and the remaining arguments then go to
-    :func:`connect_ssh`::
+    :func:`connect_ssh`.
+
+    The listener takes the first connection it gets, from anyone, so the host
+    key check is all that tells the device from an impostor. Pin the device's
+    key with *hostkey_b64*, the base64 part of its SSH host public key (as in a
+    :file:`known_hosts` line)::
 
         m = manager.call_home(host="0.0.0.0", port=4334, username="admin",
-                              password="admin", hostkey_verify=False)
+                              password="admin",
+                              hostkey_b64="AAAAC3NzaC1lZDI1NTE5AAAA...")
+
+    Don't rely on :file:`known_hosts` here: *host* and *port* are the listening
+    address, so that is what the key is looked up under, and what
+    *unknown_host_cb* is given, not the device's. And never pass
+    ``hostkey_verify=False``: whoever connects first, impostor or not, is sent
+    the credentials.
+
+    Each call accepts one connection, so a stray peer can also take the slot
+    meant for the device. Firewall the port to the devices you expect.
     """
     host = kwds["host"]
     port = kwds.get("port", 4334)
