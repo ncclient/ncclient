@@ -1,0 +1,27 @@
+ncclient/transport/tls.py
+  s_a3de1311d496c0::t_4df5e1497c2eb8 145-147,151-154
+test/unit/transport/test_session.py
+  s_a3de1311d496c0::t_4df5e1497c2eb8 385,389-395
+  s_a3de1311d496c0::t_5a11a27ef11140 396
+test/unit/transport/test_tls_buffering.py
+  s_a3de1311d496c0::t_4df5e1497c2eb8 159-177
+ncclient/transport/unixSocket.py
+  s_a3de1311d496c0::t_4df5e1497c2eb8 79-81,84-87
+  s_a3de1311d496c0::t_d2af0c0bd5178e 88
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4a30895bb527daee2a0fc3c2617e20d2465590d0",
+  "prompts": {},
+  "sessions": {
+    "s_a3de1311d496c0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e7f462d0-83ca-4299-bd38-d650a9ca0d3e",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Einar Nilsen-Nygaard <einarnn@gmail.com>"
+    }
+  }
+}
