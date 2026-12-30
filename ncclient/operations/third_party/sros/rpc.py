@@ -1,5 +1,5 @@
 from ncclient.operations import OperationError
-from ncclient.xml_ import *
+from ncclient.xml_ import new_ele, sub_ele, yang_action
 
 from ncclient.namespaces import Nokia
 from ncclient.operations.retrieve import GetData

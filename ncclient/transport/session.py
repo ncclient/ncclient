@@ -22,7 +22,8 @@ from queue import Queue, Empty
 import selectors
 
 import ncclient.transport
-from ncclient.xml_ import *
+from ncclient.xml_ import (
+    NETCONF_NOTIFICATION_NS, new_ele, parse_root, qualify, sub_ele, to_ele, to_xml)
 from ncclient.capabilities import Capabilities
 from ncclient.logging_ import SessionLoggerAdapter
 from ncclient.transport.errors import TransportError, SessionError, SessionCloseError

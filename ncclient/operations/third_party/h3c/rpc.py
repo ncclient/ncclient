@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 # by yangxufeng.zhao
 
-from ncclient.xml_ import *
+from ncclient.xml_ import new_ele, sub_ele, validated_element
 from ncclient.operations import util
 
 from ncclient.operations.rpc import RPC

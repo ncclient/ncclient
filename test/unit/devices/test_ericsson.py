@@ -2,6 +2,7 @@ import unittest
 from ncclient import manager
 from ncclient.devices.ericsson import *
 from ncclient.operations.rpc import *
+from ncclient.xml_ import sub_ele
 from ncclient.capabilities import Capabilities
 import ncclient.transport
 

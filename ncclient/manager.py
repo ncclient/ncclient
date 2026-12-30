@@ -25,7 +25,10 @@ import socket
 import logging
 import functools
 
-from ncclient.xml_ import *
+from ncclient.xml_ import new_ele, sub_ele
+# Until 1.0 gives this module an __all__, ``from ncclient.manager import *`` also
+# exports the names of ncclient.xml_ (see api_stability.rst): keep re-exporting them.
+from ncclient.xml_ import *  # noqa: F401,F403
 
 logger = logging.getLogger('ncclient.manager')
 

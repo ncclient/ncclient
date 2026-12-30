@@ -1,6 +1,6 @@
 # by Pasi Sikala <pasi.sikala@elisa.fi>
 
-from ncclient.xml_ import *
+from ncclient.xml_ import new_ele, sub_ele, validated_element
 
 from ncclient.operations.rpc import RPC
 from ncclient.operations import util

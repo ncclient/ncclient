@@ -14,7 +14,7 @@
 
 "Locking-related NETCONF operations"
 
-from ncclient.xml_ import *
+from ncclient.xml_ import new_ele, sub_ele
 
 from ncclient.operations.rpc import RaiseMode, RPC
 

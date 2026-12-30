@@ -16,7 +16,10 @@
 
 import enum
 
-from ncclient.xml_ import *
+from lxml import etree
+from ncclient.xml_ import (
+    BASE_NS_1_0, NETCONF_NOTIFICATION_NS, new_ele, new_ele_ns, qualify, sub_ele, to_ele,
+    validated_element)
 from ncclient.namespaces import IETF
 from ncclient.operations.errors import OperationError, MissingCapabilityError
 from urllib.parse import urlparse

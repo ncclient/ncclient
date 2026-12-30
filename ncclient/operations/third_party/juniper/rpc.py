@@ -1,4 +1,4 @@
-from ncclient.xml_ import *
+from ncclient.xml_ import new_ele, new_ele_ns, sub_ele, to_ele
 
 from ncclient.operations.rpc import RPC
 from ncclient.operations.rpc import RPCReply

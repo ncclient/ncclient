@@ -1,6 +1,6 @@
 from lxml import etree
 
-from ncclient.xml_ import *
+from ncclient.xml_ import qualify, sub_ele_ns, to_ele
 from ncclient.namespaces import IETF
 from ncclient.operations import subscribe
 from ncclient.operations.rpc import RPC, RPCReply

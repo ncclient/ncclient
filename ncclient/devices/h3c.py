@@ -14,6 +14,7 @@ generic information needed for interaction with a Netconf server.
 
 from .default import DefaultDeviceHandler
 from ncclient.operations.third_party.h3c.rpc import *
+from ncclient.xml_ import BASE_NS_1_0
 
 
 class H3cDeviceHandler(DefaultDeviceHandler):
