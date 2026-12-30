@@ -1,4 +1,4 @@
-**0.9.0rc1 is a release candidate.** Install it with `pip install --pre ncclient`, and please report problems as issues.
+**0.9.0rc1 is a release candidate.** Install it with `pip install ncclient==0.9.0rc1`, and please report problems as issues.
 
 0.9.0 gets ncclient ready for 1.0. It defines the public API and the compatibility rules 1.0 will follow, warns about everything 1.0 removes, adds YANG Push, `<get-data>` and disconnect notification, and fixes a batch of hangs and parsing bugs.
 
