@@ -166,6 +166,14 @@ relying on deliberately.
 
 - [ ] Release notes covering: #593 shim, `TransportPermissionError`, the positional-`connect()` warning, the
       `scp()`/`csr` deprecations, the behaviour fixes in 1.4, the Python 3.11 floor, and the planned 1.0 removals.
+      Also:
+  - new: `get_data()` / `GetDataReply` (RFC 8526, #698);
+  - behaviour change, #699: a combined `RPCError` (several `<rpc-error>`s) reports `severity == 'warning'` when
+    every error is a warning, and its `type`, `tag`, `app_tag`, `path` and `info` are `None` instead of raising
+    `AttributeError`;
+  - behaviour change, #700: an `<error-severity>` padded with whitespace now raises under the default
+    `RaiseMode.ERRORS` (it used to be returned silently);
+  - fix, #695: capability URIs that are truncated or have odd parameters are parsed more robustly.
 - [ ] Tag `v0.9.0rc1`, soak, then `v0.9.0`. Release by tag, never in the web UI:
       `git tag -a v0.9.0rc1 -m "ncclient 0.9.0rc1" && git push origin v0.9.0rc1` (one tag by name, never
       `--tags`), approve the `release` deployment, then replace the generated notes with
