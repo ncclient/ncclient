@@ -28,7 +28,8 @@ The new [API stability](https://ncclient.readthedocs.io/en/latest/api_stability.
 
 - #711: `establish_subscription`, `modify_subscription`, `delete_subscription` and `kill_subscription` are now real operations (see YANG Push below). They used to reach the catch-all RPC: `m.establish_subscription(...)` sent a raw `<establish-subscription>`.
 - #718: a received message that isn't UTF-8, or isn't well-formed XML, fails only the RPC it answers, at once, with `UnicodeDecodeError` or lxml's `XMLSyntaxError`. It used to close the session (not UTF-8) or, if small, be dropped so that the RPC timed out (not well-formed). Messages without a `message-id` are logged and dropped. When a device handler's `handle_raw_dispatch()` returns `False`, the message is no longer dropped: the RPC it answers fails with the parse error.
-- #708: a synchronous RPC that times out is no longer kept for the life of the session. A reply with an unknown `message-id`, such as a late one, is logged and dropped. It used to raise `OperationError` on the session thread, which ended the session.
+- #708: a synchronous RPC that times out is no longer kept for the life of the session. A reply with an unknown `message-id`, such as a late one, is logged and dropped. It used to raise `OperationError` on the session thread, which ended the session. 0.9.0rc1 still ended the session for the Junos handler with `use_filter=True` (#726).
+- #726: an `<rpc-reply>` without a `message-id` is logged and dropped, and the RPC it answers times out. It used to raise on the session thread, which ended the session.
 - #699: an `RPCError` that combines several `<rpc-error>`s reports `severity == 'warning'` when every error is a warning, and its `type`, `tag`, `app_tag`, `path` and `info` are `None` instead of raising `AttributeError`.
 - #700: an `<error-severity>` padded with whitespace raises under the default `RaiseMode.ERRORS`. It used to be returned silently.
 - #715: `manager.connect()` without any host raises `TypeError`. It used to return `None`.
@@ -61,6 +62,7 @@ The new [API stability](https://ncclient.readthedocs.io/en/latest/api_stability.
 - #710: `replace_namespace()` no longer raises on processing instructions or entity references, which broke the Junos handler's `get-schema` workaround.
 - #705: `sub_ele()` puts the new element in its parent's namespace when that is the default namespace, as it is in parsed XML, so `find()` and XPath by qualified name locate it. The serialized XML is unchanged.
 - #721: HP Comware's `cli_display()` and `cli_config()` raise `TypeError` for commands that aren't a `str` or a `list`. They raised `NameError`.
+- Setting `rpc.is_async = True` on an operation no longer raises `AttributeError`.
 - `from ncclient.transport import *` no longer raises `AttributeError` on Windows.
 - libssh transport (provisional):
   - a server EOF fails pending RPCs with `SessionCloseError` at once, instead of leaving them to time out;
