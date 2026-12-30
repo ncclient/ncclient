@@ -1,0 +1,59 @@
+ncclient/operations/third_party/alu/rpc.py
+  s_a3de1311d496c0::t_029716da4e588e 3
+ncclient/operations/retrieve.py
+  s_a3de1311d496c0::t_029716da4e588e 23-24
+ncclient/operations/edit.py
+  s_a3de1311d496c0::t_029716da4e588e 15
+ncclient/operations/third_party/iosxe/rpc.py
+  s_a3de1311d496c0::t_029716da4e588e 3
+ncclient/operations/third_party/nexus/rpc.py
+  s_a3de1311d496c0::t_029716da4e588e 3
+ncclient/devices/h3c.py
+  s_a3de1311d496c0::t_43b40ee9653487 17
+ncclient/operations/subscribe.py
+  s_a3de1311d496c0::t_029716da4e588e 23
+ncclient/operations/third_party/hpcomware/rpc.py
+  s_a3de1311d496c0::t_029716da4e588e 2
+ncclient/operations/third_party/h3c/rpc.py
+  s_a3de1311d496c0::t_029716da4e588e 4
+ncclient/operations/third_party/huawei/rpc.py
+  s_a3de1311d496c0::t_029716da4e588e 4
+ncclient/operations/flowmon.py
+  s_a3de1311d496c0::t_029716da4e588e 17
+ncclient/operations/third_party/juniper/rpc.py
+  s_a3de1311d496c0::t_029716da4e588e 1
+ncclient/operations/util.py
+  s_a3de1311d496c0::t_029716da4e588e 19-22
+test/unit/devices/test_ericsson.py
+  s_a3de1311d496c0::t_34ab8667c6ff2d 5
+ncclient/operations/rpc.py
+  s_a3de1311d496c0::t_029716da4e588e 18-19
+test/unit/operations/test_utils.py
+  s_a3de1311d496c0::t_34ab8667c6ff2d 4
+ncclient/manager.py
+  s_a3de1311d496c0::t_029716da4e588e 28-31
+ncclient/operations/lock.py
+  s_a3de1311d496c0::t_029716da4e588e 17
+ncclient/operations/session.py
+  s_a3de1311d496c0::t_029716da4e588e 17
+ncclient/transport/session.py
+  s_a3de1311d496c0::t_029716da4e588e 25-26
+ncclient/operations/third_party/sros/rpc.py
+  s_a3de1311d496c0::t_029716da4e588e 2
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3a5459122810f3822f929daf2a6e921096eae06d",
+  "prompts": {},
+  "sessions": {
+    "s_a3de1311d496c0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e7f462d0-83ca-4299-bd38-d650a9ca0d3e",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Einar Nilsen-Nygaard <einarnn@gmail.com>"
+    }
+  }
+}
