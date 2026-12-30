@@ -57,6 +57,9 @@ Work through the phases in order. Items marked **DECISION** need a maintainer ca
 - [ ] Ask downstream projects to move off private attributes:
   - PyEZ: `_conn._session` → `Manager.session()` (0.8.0), `_conn._device_handler` → `Manager.device_handler`;
   - Ansible `netcommon`: `manager._timeout` → `Manager.timeout`.
+- [ ] Test that vendor operations take precedence (test-only): `m.commit` and `m.rpc` on junos, and `m.commit` on
+      sros, must dispatch to the vendor classes, not `edit.Commit` / `GenericRPC`. Nothing checks this today, and
+      it's what #540 would have broken. Put it in `test/unit/test_public_api.py`.
 
 ### 1.3 Deprecations (warn in 0.9, remove in 1.0)
 
@@ -232,6 +235,12 @@ None of these blocks 1.0, and all can be added without breaking anything.
   a behaviour change that's hard to justify.
 - Promote libssh from provisional to stable once the ssh-python CI job has a track record.
 - Type hints and `py.typed`, added gradually (only 2 modules are annotated today).
+- `Manager.__dir__`: list the `OPERATIONS` keys and this handler's vendor operations, so REPLs and Jupyter
+  complete operation names per device. If explicit `Manager` methods are ever added, they must resolve as
+  `__getattr__` does (vendor first, then `OPERATIONS`), through one shared helper.
+- Optionally, a `manager.pyi` stub with keyword signatures taken from the snapshot-tested `request()` signatures.
+  `commit` and `rpc` need `**kwargs`, since the vendor versions take different arguments. Only if users ask for
+  typing.
 
 ---
 
@@ -240,3 +249,4 @@ None of these blocks 1.0, and all can be added without breaking anything.
 | Where | Question | Recommendation |
 |---|---|---|
 | Phase 2 | How long 0.9.0's warnings get before 1.0.0rc1 | At least one quarter, so downstream projects see the warnings in a release cycle |
+| 1.0 API | Is `Manager.__getattr__`'s catch-all public? Any unknown attribute is sent as an RPC (`m.get_confg()` sends `<get-confg/>`, and `hasattr(m, "x")` is always `True`) | Keep it and document it as public in `PUBLIC_API_DRAFT.md` §2.2; removing it would break code that depends on it, and `m.rpc()` covers the explicit case |
