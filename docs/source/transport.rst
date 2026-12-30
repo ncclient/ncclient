@@ -68,6 +68,15 @@ keepalives to notice it sooner, e.g. ``m.session().transport.set_keepalive(30)``
 .. autoclass:: SessionDisconnectListener
     :members: callback
 
+Malformed messages
+------------------
+
+NETCONF messages must be well-formed XML in UTF-8 (:rfc:`6241` section 3). A received message that isn't fails
+only the RPC it answers, at once, with :exc:`UnicodeDecodeError` or lxml's :exc:`~lxml.etree.XMLSyntaxError`, and
+the session carries on. A message without a ``message-id``, such as a notification, is logged and dropped.
+Before the server's ``<hello>``, a message that isn't UTF-8 ends the session. For a device that sends another
+encoding, see :ref:`decoding_messages`.
+
 SSH session implementation
 --------------------------
 

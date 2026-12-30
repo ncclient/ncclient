@@ -215,6 +215,18 @@ relying on deliberately.
     processing instructions or entity references, which broke the Junos handler's `get-schema` workaround;
   - fix, #713: capabilities in the server's hello are stripped of surrounding whitespace, which IOS XE adds to
     one, so they can be looked up; an empty `<capability/>` no longer fails the connection;
+  - fix and behaviour change, #718: a received message that isn't UTF-8, or isn't well-formed XML, fails only
+    the RPC it answers, at once, with `UnicodeDecodeError` or lxml's `XMLSyntaxError`. It used to close the
+    session (not UTF-8) or, if small, be dropped so that the RPC timed out (not well-formed). Messages without a
+    `message-id` are logged and dropped. When a handler's `handle_raw_dispatch()` returns `False`, the message
+    is no longer dropped: the RPC it answers fails with the parse error;
+  - new, #718: the device handler hook `decode_message(data)` decodes received messages, strict UTF-8 by default,
+    for devices that send something else; `examples/base/nc14.py` overrides it with a handler passed as
+    `device_params={'handler': ...}`;
+  - fix, #717/#718: a string's XML declaration no longer changes how `to_ele()` and `parse_root()` parse it
+    (`'<?xml version="1.0" encoding="ISO-8859-1"?><a>café</a>'` gave `cafÃ©`); `to_xml()` works for any
+    encoding, including `None` and `"unicode"`; the Junos and ALU reply transforms accept replies that start
+    with an XML declaration;
   - new, provisional, #711: YANG Push and dynamic subscriptions (RFC 8639/8641):
     `establish_subscription` (with a callback and errback per subscription), `modify_subscription`,
     `delete_subscription` and `kill_subscription`, and the `YangPushNotification` and
