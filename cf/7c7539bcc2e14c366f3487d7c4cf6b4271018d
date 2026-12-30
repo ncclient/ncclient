@@ -1,0 +1,22 @@
+test/unit/transport/libssh_netconf_server.py
+  s_a3de1311d496c0::t_18862b19230632 7-9,28-30,32,35-40,104
+test/unit/transport/test_libssh.py
+  s_a3de1311d496c0::t_22d00b68571b57 354-362,609-697
+  s_a3de1311d496c0::t_869b8cbeb06459 698-699
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "cf7c7539bcc2e14c366f3487d7c4cf6b4271018d",
+  "prompts": {},
+  "sessions": {
+    "s_a3de1311d496c0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e7f462d0-83ca-4299-bd38-d650a9ca0d3e",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Einar Nilsen-Nygaard <einarnn@gmail.com>"
+    }
+  }
+}
