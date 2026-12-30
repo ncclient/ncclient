@@ -48,7 +48,7 @@ def datastore_or_url(wha, loc, capcheck=None):
         sub_ele(node, loc)
     return node
 
-def build_filter(spec, capcheck=None, ns=BASE_NS_1_0, nmda=False):
+def build_filter(spec, capcheck=None, ns=BASE_NS_1_0, nmda=False, names=None):
     """Construct a subtree, XPath or notification event filter.
 
     *spec* is a tuple ``(filter_type, criteria)``, a list of subtree XML
@@ -61,8 +61,13 @@ def build_filter(spec, capcheck=None, ns=BASE_NS_1_0, nmda=False):
     ``create-subscription`` uses the notification namespace).
 
     With *nmda* set, build the RFC 8526 ``<subtree-filter>`` or
-    ``<xpath-filter>`` element used by ``<get-data>`` instead.
+    ``<xpath-filter>`` element used by ``<get-data>`` instead. *names*, a
+    tuple ``(namespace, xpath_name, subtree_name)``, does the same with other
+    element names, e.g. RFC 8641's ``datastore-xpath-filter``; *spec* must
+    then be a tuple or a list.
     """
+    if nmda:
+        names = (IETF.nsmap["ncds"], "xpath-filter", "subtree-filter")
     type = None
     if isinstance(spec, tuple):
         type, criteria = spec
@@ -71,30 +76,30 @@ def build_filter(spec, capcheck=None, ns=BASE_NS_1_0, nmda=False):
         if type == "xpath":
             if isinstance(criteria, tuple):
                 nsmap, select = criteria
-                if nmda:
-                    rep = etree.Element(qualify("xpath-filter", IETF.nsmap["ncds"]), nsmap=nsmap)
+                if names:
+                    rep = etree.Element(qualify(names[1], names[0]), nsmap=nsmap)
                     rep.text = select
                 else:
                     rep = etree.Element(qualify("filter", ns), {"type": type}, nsmap)
                     rep.attrib["select"] = select
             else:
-                if nmda:
-                    rep = new_ele_ns("xpath-filter", IETF.nsmap["ncds"])
+                if names:
+                    rep = new_ele_ns(names[1], names[0])
                     rep.text = criteria
                 else:
                     rep = new_ele_ns("filter", ns, type=type)
                     rep.attrib["select"] = criteria
         elif type == "subtree":
-            if nmda:
-                rep = new_ele_ns("subtree-filter", IETF.nsmap["ncds"])
+            if names:
+                rep = new_ele_ns(names[2], names[0])
             else:
                 rep = new_ele_ns("filter", ns, type=type)
             rep.append(to_ele(criteria))
         else:
             raise OperationError("Invalid filter type")
     elif isinstance(spec, list):
-        if nmda:
-            rep = new_ele_ns("subtree-filter", IETF.nsmap["ncds"])
+        if names:
+            rep = new_ele_ns(names[2], names[0])
         else:
             rep = new_ele_ns("filter", ns, type="subtree")
         for cri in spec:

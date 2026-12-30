@@ -3,9 +3,9 @@ import sys
 import threading
 import unittest
 try:
-    from unittest.mock import patch  # Python 3.4 and later
+    from unittest.mock import patch, MagicMock  # Python 3.4 and later
 except ImportError:
-    from mock import patch
+    from mock import patch, MagicMock
 from ncclient.transport.session import *
 from ncclient.transport.session import NetconfBase
 from ncclient.transport.errors import SessionCloseError
@@ -448,3 +448,33 @@ class TestSessionDisconnectListener(unittest.TestCase):
 
     def test_base_callback_not_implemented(self):
         self.assertRaises(NotImplementedError, SessionDisconnectListener().callback, None)
+
+    def test_subscription_callbacks(self):
+        # #711: a subscription's notifications reach its callback; when the
+        # server closes, its errback is told before the disconnect listener.
+        session = self._session()
+        updates, order = [], []
+        session._subscriptions.add(
+            7, lambda n: updates.append(n),
+            lambda ex: order.append(('errback', ex, self.listener.calls[:])))
+        self.peer.sendall(
+            b'<notification xmlns="urn:ietf:params:xml:ns:netconf:notification:1.0">'
+            b'<eventTime>2026-12-30T15:14:53Z</eventTime>'
+            b'<push-update xmlns="urn:ietf:params:xml:ns:yang:ietf-yang-push"><id>7</id>'
+            b'</push-update></notification>]]>]]>')
+        self.peer.close()
+        self._wait_for_exit(session)
+        self.assertEqual([n.subscription_id for n in updates], [7])
+        self.assertTrue(session._notification_q.empty())
+        (_, ex, listener_calls), = order
+        self.assertIsInstance(ex, SessionCloseError)
+        self.assertEqual(listener_calls, [])
+        self.assertEqual(len(self.listener.calls), 1)
+
+    def test_client_close_does_not_fail_subscriptions(self):
+        session = self._session()
+        errback = MagicMock()
+        session._subscriptions.add(7, None, errback)
+        session.close()
+        self._wait_for_exit(session)
+        errback.assert_not_called()

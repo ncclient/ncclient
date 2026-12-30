@@ -4,13 +4,14 @@ state notifications (RFC 8639), in the RFC and the pre-RFC (IOS XE) forms.
 The RFC samples are as sent by netopeer2 2.8.
 """
 import unittest
+from unittest.mock import MagicMock
 from datetime import datetime, timedelta, timezone
 from queue import Queue
 
 from ncclient.transport.notify import (
     Notification, SubscriptionStateNotification, YangPushNotification,
     YangPushNotificationType, make_notification)
-from ncclient.transport.session import NotificationHandler
+from ncclient.transport.session import NotificationHandler, _Subscriptions
 from ncclient.xml_ import parse_root
 
 NOTIF = '<notification xmlns="urn:ietf:params:xml:ns:netconf:notification:1.0">%s</notification>'
@@ -147,3 +148,112 @@ class TestNotificationHandler(unittest.TestCase):
             handler.callback(parse_root(raw), raw)
         self.assertEqual([type(q.get_nowait()) for _ in range(3)],
                          [YangPushNotification, SubscriptionStateNotification, Notification])
+
+
+SUSPENDED = TERMINATED.replace("subscription-terminated", "subscription-suspended")
+COMPLETED = NOTIF % (
+    '<eventTime>2026-12-30T15:14:54Z</eventTime>'
+    '<subscription-completed xmlns="urn:ietf:params:xml:ns:yang:ietf-subscribed-notifications">'
+    '<id>1</id></subscription-completed>')
+
+
+class TestSubscriptions(unittest.TestCase):
+    """Delivery of a session's notifications to its subscriptions' callbacks."""
+
+    def setUp(self):
+        self.q = Queue()
+        self.subscriptions = _Subscriptions()
+        self.handler = NotificationHandler(self.q, self.subscriptions)
+        self.callback, self.errback = MagicMock(), MagicMock()
+
+    def receive(self, raw):
+        self.handler.callback(parse_root(raw), raw)
+
+    def test_callback(self):
+        self.subscriptions.add(1, self.callback, self.errback)
+        self.receive(PUSH_UPDATE)
+        (n,), _ = self.callback.call_args
+        self.assertIsInstance(n, YangPushNotification)
+        self.errback.assert_not_called()
+        self.assertTrue(self.q.empty())
+        self.assertIn(1, self.subscriptions._by_id)
+
+    def test_other_subscriptions_and_notifications_are_queued(self):
+        self.subscriptions.add(1, self.callback, self.errback)
+        for raw in (PUSH_CHANGE_UPDATE, CONFIG_CHANGE): # id 2; no id
+            self.receive(raw)
+        self.assertEqual(self.q.qsize(), 2)
+        self.callback.assert_not_called()
+
+    def test_terminated_goes_to_errback_and_ends_subscription(self):
+        self.subscriptions.add(1, self.callback, self.errback)
+        self.receive(TERMINATED)
+        (n,), _ = self.errback.call_args
+        self.assertEqual(n.reason, "no-such-subscription")
+        self.callback.assert_not_called()
+        self.assertNotIn(1, self.subscriptions._by_id)
+        # The id is no longer ours: what follows is queued
+        self.receive(PUSH_UPDATE)
+        self.assertEqual(self.q.qsize(), 1)
+
+    def test_suspended_goes_to_errback(self):
+        self.subscriptions.add(1, self.callback, self.errback)
+        self.receive(SUSPENDED)
+        self.errback.assert_called_once()
+        self.assertIn(1, self.subscriptions._by_id)
+
+    def test_completed_goes_to_callback_and_ends_subscription(self):
+        self.subscriptions.add(1, self.callback, self.errback)
+        self.receive(COMPLETED)
+        (n,), _ = self.callback.call_args
+        self.assertEqual(n.kind, "subscription-completed")
+        self.assertNotIn(1, self.subscriptions._by_id)
+
+    def test_missing_handler_queues(self):
+        self.subscriptions.add(1, self.callback, None)
+        self.receive(TERMINATED)
+        self.assertEqual(self.q.qsize(), 1)
+        self.subscriptions.add(1, None, self.errback)
+        self.receive(PUSH_UPDATE)
+        self.assertEqual(self.q.qsize(), 2)
+
+    def test_closing_drops_everything(self):
+        self.subscriptions.add(1, self.callback, self.errback)
+        self.subscriptions.set_closing(1, True)
+        self.receive(PUSH_UPDATE)
+        self.receive(TERMINATED)
+        self.callback.assert_not_called()
+        self.errback.assert_not_called()
+        self.assertTrue(self.q.empty())
+        self.assertNotIn(1, self.subscriptions._by_id)
+
+    def test_closing_reset(self):
+        self.subscriptions.add(1, self.callback, self.errback)
+        self.subscriptions.set_closing(1, True)
+        self.subscriptions.set_closing(1, False)
+        self.subscriptions.set_closing(2, True) # unknown: ignored
+        self.receive(PUSH_UPDATE)
+        self.callback.assert_called_once()
+
+    def test_callback_exception_is_logged(self):
+        self.subscriptions.add(1, MagicMock(side_effect=ValueError("boom")), self.errback)
+        with self.assertLogs("ncclient.transport.session", "ERROR") as logs:
+            self.receive(PUSH_UPDATE)
+        self.assertIn("callback of subscription 1", logs.output[0])
+        self.assertTrue(self.q.empty())
+
+    def test_fail_all(self):
+        err = Exception("gone")
+        closing_errback, failing_errback = MagicMock(), MagicMock(side_effect=ValueError)
+        self.subscriptions.add(1, self.callback, self.errback)
+        self.subscriptions.add(2, self.callback, closing_errback)
+        self.subscriptions.set_closing(2, True)
+        self.subscriptions.add(3, self.callback, None)
+        self.subscriptions.add(4, self.callback, failing_errback)
+        with self.assertLogs("ncclient.transport.session", "ERROR") as logs:
+            self.subscriptions.fail_all(err)
+        self.errback.assert_called_once_with(err)
+        closing_errback.assert_not_called()
+        failing_errback.assert_called_once_with(err)
+        self.assertIn("errback of subscription 4", logs.output[0])
+        self.assertEqual(self.subscriptions._by_id, {})
