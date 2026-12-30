@@ -28,6 +28,8 @@ from unittest import mock
 import paramiko
 
 from ncclient.devices.default import DefaultDeviceHandler
+from ncclient.transport.errors import SessionCloseError
+from ncclient.transport.session import SessionListener
 import ncclient.transport
 
 HAVE_SSH_PYTHON = importlib.util.find_spec("ssh") is not None
@@ -232,10 +234,10 @@ class TestLibSSHSessionThreading(unittest.TestCase):
         # Nothing available yet (e.g. only SSH control traffic): not EOF.
         self.assertIsNone(self._bounded(session._transport_read))
         self.assertFalse(session._closing.is_set())
-        # EOF from the server ends the session.
+        # EOF from the server ends the session, but it isn't a requested close.
         channel.eof = True
         self.assertEqual(self._bounded(session._transport_read), b"")
-        self.assertTrue(session._closing.is_set())
+        self.assertFalse(session._closing.is_set())
 
     def test_transport_read_when_closing(self):
         channel = FakeChannel(incoming=b"abc")
@@ -250,7 +252,32 @@ class TestLibSSHSessionThreading(unittest.TestCase):
         channel.read_error = libssh.LibSSHEOF()  # EOF raised, even if is_eof() doesn't say so
         session = self._session(channel)
         self.assertEqual(self._bounded(session._transport_read), b"")
-        self.assertTrue(session._closing.is_set())
+        self.assertFalse(session._closing.is_set())
+
+    def test_server_eof_is_reported_as_unexpected_close(self):
+        # A server that drops the session must fail pending RPCs with
+        # SessionCloseError, not end the loop as if close() had been called.
+        channel = FakeChannel(incoming=SERVER_HELLO)
+        session = self._session(channel)
+        errors = []
+
+        class Listener(SessionListener):
+            def callback(self, root, raw):
+                pass
+
+            def errback(self, ex):
+                errors.append(ex)
+
+        session.add_listener(Listener())
+        session._post_connect(timeout=5)
+        channel.eof = True
+        self.peer.send(b"x")  # the EOF packet makes the socket readable
+        session.join(10)
+        self.assertFalse(session.is_alive())
+        self.assertEqual(len(errors), 1)
+        self.assertIsInstance(errors[0], SessionCloseError)
+        self.assertFalse(session.connected)
+        self.assertTrue(channel.closed)
 
     def test_transport_read_channel_error(self):
         channel = FakeChannel()

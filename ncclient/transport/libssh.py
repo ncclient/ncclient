@@ -399,8 +399,8 @@ class LibSSHSession(Session):
         try:
             size, data = self._channel.read_nonblocking(BUF_SIZE)
         except LibSSHEOF:
-            # EOF received
-            self._closing.set()
+            # EOF from the server. Don't set _closing: that marks a close we
+            # requested, and the main loop must report this one as unexpected.
             return b""
         except LibSSHError:
             self.logger.error("Channel read error")
@@ -408,8 +408,7 @@ class LibSSHSession(Session):
         if size > 0:
             return data
         if self._channel.is_eof():
-            # EOF received
-            self._closing.set()
+            # EOF from the server: an unexpected end of session (see above).
             return b""
         return None
 
