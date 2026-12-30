@@ -235,3 +235,14 @@ class TestXML(unittest.TestCase):
         self.assertEqual(child.tag, "{http://www.xxx.org}child")
         self.assertEqual(sibling.tag, "{http://www.xxx.org}sibling")
         self.assertEqual(grandchild.tag, "{http://www.xxx.org}grandchild")
+
+    def test_sub_ele_inherit_default_namespace(self):
+        # A parent parsed from XML usually carries its namespace as the
+        # default namespace (no prefix); sub_ele must still inherit it,
+        # so the child is in the same namespace in memory, not only
+        # after a serialize/reparse round trip.
+        ele = to_ele('<config xmlns="urn:example"><child/></config>')
+        added = sub_ele(ele, "added")
+        self.assertEqual(added.tag, "{urn:example}added")
+        grandchild = sub_ele(added, "grandchild")
+        self.assertEqual(grandchild.tag, "{urn:example}grandchild")

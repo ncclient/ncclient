@@ -263,9 +263,9 @@ class NCElement:
         return self.__root
 
 def parent_ns(node):
-    if node.prefix:
-        return node.nsmap[node.prefix]
-    return None
+    # A parsed element usually carries its namespace as the default
+    # namespace, which lxml keys by None rather than a prefix.
+    return node.nsmap.get(node.prefix)
 
 def yang_action(name, attrs):
     """Instantiate a YANG action element
