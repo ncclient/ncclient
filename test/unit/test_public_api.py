@@ -56,8 +56,8 @@ OPERATIONS_ALL = {
     "MissingCapabilityError", "WithDefaultsError", "GetDataError",
 }
 TRANSPORT_ALL = {
-    "Session", "SessionListener", "HelloHandler", "NetconfBase", "TransportError",
-    "SessionError", "AuthenticationError", "TransportPermissionError", "SessionCloseError",
+    "Session", "SessionListener", "SessionDisconnectListener", "HelloHandler", "NetconfBase",
+    "TransportError", "SessionError", "AuthenticationError", "TransportPermissionError", "SessionCloseError",
     "NetconfFramingError", "SSHError", "SSHUnknownHostError", "TLSError",
     "UnixSocketError", "SSHSession", "TLSSession",
 }

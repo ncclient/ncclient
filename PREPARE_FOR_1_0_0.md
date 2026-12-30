@@ -195,7 +195,11 @@ relying on deliberately.
     `AttributeError`;
   - behaviour change, #700: an `<error-severity>` padded with whitespace now raises under the default
     `RaiseMode.ERRORS` (it used to be returned silently);
-  - fix, #695: capability URIs that are truncated or have odd parameters are parsed more robustly.
+  - fix, #695: capability URIs that are truncated or have odd parameters are parsed more robustly;
+  - new, #612: `disconnect_listener=` on the connect functions takes a `SessionDisconnectListener`, called once
+    when an established session is closed unexpectedly (server close, network failure), not for client closes;
+  - fix (libssh, provisional): a server EOF now fails pending RPCs with `SessionCloseError` immediately, instead
+    of leaving them to time out.
 - [ ] Tag `v0.9.0rc1`, soak, then `v0.9.0`. Release by tag, never in the web UI:
       `git tag -a v0.9.0rc1 -m "ncclient 0.9.0rc1" && git push origin v0.9.0rc1` (one tag by name, never
       `--tags`), approve the `release` deployment, then replace the generated notes with

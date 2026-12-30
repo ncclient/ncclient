@@ -9,6 +9,8 @@ from ncclient.devices.junos import JunosDeviceHandler
 from ncclient.operations import TimeoutExpiredError
 import logging
 import socket
+import sys
+from ncclient import transport
 
 
 class TestManager(unittest.TestCase):
@@ -461,3 +463,60 @@ class TestManager(unittest.TestCase):
 if __name__ == "__main__":
     suite = unittest.TestLoader().loadTestsFromTestCase(TestManager)
     unittest.TextTestRunner(verbosity=2).run(suite)
+
+
+class Dropped(transport.SessionDisconnectListener):
+    def callback(self, ex):
+        pass
+
+
+class TestDisconnectListenerParam(unittest.TestCase):
+    """manager.connect*(disconnect_listener=...) (#612): the listener is set on
+    the session before it connects, and not passed on to session.connect()."""
+
+    def _check(self, connect_fn, session_cls, *args, **kwargs):
+        listener = Dropped()
+        seen = {}
+
+        def fake_connect(session, *a, **kw):
+            seen['listener'] = session._disconnect_listener
+            seen['kwargs'] = kw
+
+        with patch.object(session_cls, 'connect', autospec=True, side_effect=fake_connect):
+            m = connect_fn(*args, disconnect_listener=listener, **kwargs)
+        self.assertIs(seen['listener'], listener)
+        self.assertNotIn('disconnect_listener', seen['kwargs'])
+        self.assertIs(m.session()._disconnect_listener, listener)
+
+    def test_connect(self):
+        self._check(manager.connect, transport.SSHSession, host='h', username='u')
+
+    def test_connect_ssh(self):
+        self._check(manager.connect_ssh, transport.SSHSession, host='h', username='u')
+
+    def test_connect_tls(self):
+        self._check(manager.connect_tls, transport.TLSSession, host='h')
+
+    @unittest.skipIf(sys.platform == 'win32', "no Unix domain sockets")
+    def test_connect_uds(self):
+        self._check(manager.connect_uds, transport.UnixSocketSession, path='/tmp/x.sock')
+
+    @unittest.skipUnless(hasattr(transport, 'libssh'), "needs ssh-python")
+    def test_connect_libssh(self):
+        self._check(manager.connect_libssh, transport.libssh.LibSSHSession, host='h')
+
+    def test_default_is_none(self):
+        with patch.object(transport.SSHSession, 'connect', autospec=True):
+            m = manager.connect_ssh(host='h', username='u')
+        self.assertIsNone(m.session()._disconnect_listener)
+
+    def test_wrong_type(self):
+        with patch.object(transport.SSHSession, 'connect', autospec=True) as mock_connect:
+            with self.assertRaises(TypeError):
+                manager.connect_ssh(host='h', disconnect_listener=lambda ex: None)
+        mock_connect.assert_not_called()
+
+    def test_connect_ioproc_rejects_listener(self):
+        with self.assertRaises(TypeError):
+            manager.connect_ioproc(device_params={'name': 'junos', 'local': True},
+                                   disconnect_listener=Dropped())
