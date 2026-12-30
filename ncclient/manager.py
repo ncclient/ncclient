@@ -126,8 +126,8 @@ def connect_ssh(*args, **kwds):
     parameters (e.g. `manager_params={'timeout': 60}` for a bigger RPC timeout parameter)
 
     To invoke advanced vendor related operation add
-    `device_params={'name': '<vendor_alias>'}` in connection parameters. For the time,
-    'junos' and 'nexus' are supported for Juniper and Cisco Nexus respectively.
+    `device_params={'name': '<vendor_alias>'}` in connection parameters. See
+    :ref:`device_handlers` for the names.
 
     A custom device handler can be provided with
     `device_params={'handler':<handler class>}` in connection parameters.
@@ -166,6 +166,14 @@ def connect_libssh(*args, **kwargs):
 
     **Provisional:** the libssh transport is not covered by ncclient's API
     stability guarantees and may change in any release.
+
+    Needs the optional ssh-python package (``pip install ncclient[libssh]``);
+    raises :exc:`ValueError` without it. Takes the arguments of
+    :meth:`ncclient.transport.libssh.LibSSHSession.connect`, plus the
+    `device_params`, `manager_params`, `nc_params` and `errors_params`
+    dictionaries described for :func:`connect_ssh`. Arguments the libssh
+    transport doesn't support are logged and ignored.
+    ``connect(..., use_libssh=True)`` is the same as calling this.
     """
     if not hasattr(transport, 'libssh'):
         raise ValueError("LibSSH transport is not available, install 'ssh-python' package.")
@@ -185,7 +193,15 @@ def connect_libssh(*args, **kwargs):
     return Manager(session, device_handler, **manager_params)
 
 def connect_tls(*args, **kwargs):
-    """Initialize a :class:`Manager` over the TLS transport."""
+    """Initialize a :class:`Manager` over the TLS transport (:rfc:`7589`).
+
+    Takes the arguments of :meth:`ncclient.transport.tls.TLSSession.connect`,
+    plus the `device_params`, `manager_params`, `nc_params` and
+    `errors_params` dictionaries described for :func:`connect_ssh`::
+
+        m = manager.connect_tls(host="router", port=6513, certfile="client.pem",
+                                keyfile="client.key", ca_certs="ca.pem")
+    """
     device_params = _extract_device_params(kwargs)
     manager_params = _extract_manager_params(kwargs)
     nc_params = _extract_nc_params(kwargs)
@@ -201,7 +217,16 @@ def connect_tls(*args, **kwargs):
     return Manager(session, device_handler, **manager_params)
 
 def connect_uds(*args, **kwargs):
-    """Initialize a :class:`Manager` over the Unix Socket transport."""
+    """Initialize a :class:`Manager` over a Unix domain socket, for a NETCONF
+    server on the same machine. Not available on Windows.
+
+    Takes the arguments of
+    :meth:`ncclient.transport.unixSocket.UnixSocketSession.connect` (*path*
+    and *timeout*), plus the `device_params`, `manager_params`, `nc_params`
+    and `errors_params` dictionaries described for :func:`connect_ssh`::
+
+        m = manager.connect_uds(path="/var/run/netconf.sock")
+    """
     device_params = _extract_device_params(kwargs)
     manager_params = _extract_manager_params(kwargs)
     nc_params = _extract_nc_params(kwargs)
@@ -217,6 +242,12 @@ def connect_uds(*args, **kwargs):
     return Manager(session, device_handler, **manager_params)
 
 def connect_ioproc(*args, **kwds):
+    """Initialize a :class:`Manager` for a script running on a Junos device,
+    talking to the local NETCONF process directly instead of over SSH.
+
+    Needs ``device_params={'name': 'junos', 'local': True}``. It's usually
+    reached through :func:`connect` with ``host='localhost'``.
+    """
     device_params = _extract_device_params(kwds)
     manager_params = _extract_manager_params(kwds)
     ignore_errors, raise_mode = _extract_errors_params(kwds)
@@ -236,6 +267,19 @@ def connect_ioproc(*args, **kwds):
 
 
 def connect(*args, **kwds):
+    """Initialize a :class:`Manager`, choosing the transport from the arguments.
+
+    This is the usual entry point. It takes the arguments of
+    :func:`connect_ssh` (paramiko SSH, the default), plus:
+
+    * ``use_libssh=True``: use the provisional libssh transport instead
+      (:func:`connect_libssh`);
+    * ``host='localhost'`` with ``device_params={'name': 'junos', 'local': True}``:
+      Junos on-box I/O (:func:`connect_ioproc`).
+
+    Pass *host* by keyword: without a ``host`` keyword, :func:`connect`
+    returns ``None``.
+    """
     if "host" in kwds:
         host = kwds["host"]
         device_params = kwds.get('device_params', {})
@@ -248,6 +292,17 @@ def connect(*args, **kwds):
             return connect_ssh(*args, **kwds)
 
 def call_home(*args, **kwds):
+    """Wait for a NETCONF server to call home (:rfc:`8071`), then initialize a
+    :class:`Manager` over SSH on that connection.
+
+    Listens on the local address *host* and *port* (default 4334) for a
+    single incoming connection, waiting up to *timeout* seconds (default 10).
+    The accepted socket and the remaining arguments then go to
+    :func:`connect_ssh`::
+
+        m = manager.call_home(host="0.0.0.0", port=4334, username="admin",
+                              password="admin", hostkey_verify=False)
+    """
     host = kwds["host"]
     port = kwds.get("port", 4334)
     srv_socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)

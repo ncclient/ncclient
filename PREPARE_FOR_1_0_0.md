@@ -122,8 +122,14 @@ relying on deliberately.
   - where release notes live (GitHub releases).
 
   Then close #417 with a link to it.
-- [ ] Document the missing entry points in `manager.rst`: `connect_tls`, `connect_uds`, `connect_libssh`,
-      `connect_ioproc`, `call_home`, and `use_libssh=True`.
+- [x] Document the missing entry points in `manager.rst`: `connect_tls`, `connect_uds`, `connect_libssh`,
+      `connect_ioproc`, `call_home`, and `use_libssh=True`. Each got a real docstring (most had none or one
+      line), and `connect` is documented as a function. `index.rst` gained the missing `sros` and `ericsson`
+      handlers.
+- [ ] **Bug found while documenting:** `manager.connect()` dispatches only `if "host" in kwds`, so
+      `connect("router", ...)` with a positional host returns `None` silently. Documented for now ("pass *host* by
+      keyword"). Fix: fall through to `connect_ssh(*args, **kwds)` when there's no `host` keyword. That's
+      additive (nothing can rely on getting `None`), so it can go in 0.9.
 - [x] Document `TLSSession`, `UnixSocketSession` and `LibSSHSession` (marked provisional) in `transport.rst`.
       Also the four exceptions it was missing (`SessionError`, `NetconfFramingError`, `TLSError`,
       `UnixSocketError`). `conf.py` mocks `ssh`, so autodoc doesn't need ssh-python.
