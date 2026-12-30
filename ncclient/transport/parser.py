@@ -105,11 +105,12 @@ class DefaultXMLParser:
                 self._parse10()
 
     def _dispatch(self, data, strip=False):
-        """Decode one framed message, *data*, and dispatch it. A message that
-        isn't UTF-8 fails the RPC it answers (#718)."""
+        """Decode one framed message, *data*, with the device handler, and
+        dispatch it. A message it rejects fails the RPC it answers (#718)."""
+        handler = self._session._device_handler
         try:
-            message = textify(data)
-        except UnicodeError as e:
+            message = handler.decode_message(data) if handler is not None else textify(data)
+        except Exception as e:
             self._session._dispatch_malformed(data, e)
             return
         self._session._dispatch_message(message.strip() if strip else message)

@@ -11,9 +11,10 @@ from unittest.mock import MagicMock
 from lxml import etree
 
 from ncclient.devices.default import DefaultDeviceHandler
-from ncclient.manager import Manager
+from ncclient.manager import Manager, make_device_handler
 from ncclient.operations.rpc import RPCReplyListener
 from ncclient.transport import SessionListener
+from ncclient.transport.parser import DefaultXMLParser
 from ncclient.transport.session import NetconfBase, Session, _message_id
 
 BASE = b'urn:ietf:params:netconf:base:'
@@ -86,14 +87,13 @@ class TestReplyListenerFail(unittest.TestCase):
         self.assertFalse(listener._fail("7", err))  # gone
 
 
-@unittest.skipIf(sys.platform == 'win32', "no Unix domain sockets")
-class TestMalformedReplies(unittest.TestCase):
+class _FakeServer:
     """A real session and Manager over a socket pair, the peer playing server."""
 
-    def connect(self, version=b'1.0'):
+    def connect(self, version=b'1.0', handler=None):
         from ncclient.transport.unixSocket import UnixSocketSession
         self.chunked = version == b'1.1'
-        handler = DefaultDeviceHandler({'name': 'default'})
+        handler = handler or DefaultDeviceHandler({'name': 'default'})
         session = UnixSocketSession(handler)
         session._socket, self.peer = socket.socketpair()
         self.addCleanup(self.peer.close)
@@ -137,6 +137,10 @@ class TestMalformedReplies(unittest.TestCase):
         except Exception as e:
             return e, time.monotonic() - start
 
+
+@unittest.skipIf(sys.platform == 'win32', "no Unix domain sockets")
+class TestMalformedReplies(_FakeServer, unittest.TestCase):
+
     def check(self, version, bad, expected):
         m = self.connect(version)
         self.serve(bad, lambda id: REPLY % (id, b'ok'))
@@ -167,3 +171,64 @@ class TestMalformedReplies(unittest.TestCase):
             reply, _ = self.get(m)
         self.assertEqual(reply.data_ele.findtext("{urn:ietf:params:xml:ns:netconf:base:1.0}d"), "ok")
         self.assertIsNone(m.take_notification(block=False))
+
+
+class Latin1DeviceHandler(DefaultDeviceHandler):
+    """An on-demand handler that accepts ISO-8859-1, as in examples/base/nc14.py."""
+
+    def decode_message(self, data):
+        if b'encoding="ISO-8859-1"' in data[:60]:
+            return data.decode('iso8859-1')
+        return super().decode_message(data)
+
+
+class RejectingDeviceHandler(DefaultDeviceHandler):
+
+    def decode_message(self, data):
+        if b'reject' in data:
+            raise ValueError("rejected")
+        return super().decode_message(data)
+
+
+class TestDecodeMessage(unittest.TestCase):
+
+    def test_default_is_strict_utf8(self):
+        handler = DefaultDeviceHandler({})
+        self.assertEqual(handler.decode_message('café'.encode()), 'café')
+        self.assertRaises(UnicodeDecodeError, handler.decode_message, b'caf\xe9')
+
+    def test_session_without_handler(self):
+        # A custom Session subclass may not set a device handler: strict UTF-8
+        session = MagicMock(_device_handler=None)
+        parser = DefaultXMLParser(session)
+        parser._dispatch('café'.encode())
+        session._dispatch_message.assert_called_once_with('café')
+        parser._dispatch(b'caf\xe9')
+        (data, err), _ = session._dispatch_malformed.call_args
+        self.assertEqual(data, b'caf\xe9')
+        self.assertIsInstance(err, UnicodeDecodeError)
+
+
+@unittest.skipIf(sys.platform == 'win32', "no Unix domain sockets")
+class TestDecodeMessageHook(_FakeServer, unittest.TestCase):
+    """decode_message() on a handler passed as device_params={'handler': ...}."""
+
+    def test_accepts_another_encoding(self):
+        handler = make_device_handler({'handler': Latin1DeviceHandler})
+        for version in (b'1.0', b'1.1'):
+            with self.subTest(version=version):
+                m = self.connect(version, handler)
+                self.serve(lambda id: b'<?xml version="1.0" encoding="ISO-8859-1"?>'
+                           + REPLY % (id, b'caf\xe9'))
+                reply, _ = self.get(m)
+                self.assertEqual(reply.data_ele.findtext(
+                    "{urn:ietf:params:xml:ns:netconf:base:1.0}d"), "café")
+
+    def test_rejected_message_fails_its_rpc(self):
+        m = self.connect(handler=make_device_handler({'handler': RejectingDeviceHandler}))
+        self.serve(lambda id: REPLY % (id, b'reject'), lambda id: REPLY % (id, b'ok'))
+        result, elapsed = self.get(m)
+        self.assertIsInstance(result, ValueError)
+        self.assertLess(elapsed, 2)
+        reply, _ = self.get(m)
+        self.assertEqual(reply.data_ele.findtext("{urn:ietf:params:xml:ns:netconf:base:1.0}d"), "ok")
