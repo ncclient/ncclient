@@ -1,6 +1,13 @@
 name: Run Tests and Check Coverage
 
-on: [push, pull_request]
+# Pushes to PR branches are tested by their pull_request run; running on
+# every push as well would run each PR commit twice. workflow_dispatch runs
+# it by hand on a branch without a PR.
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
 
 # Declare default permissions as read only.
 permissions: read-all
