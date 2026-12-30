@@ -286,8 +286,7 @@ class DeleteSubscription(RPC):
         """Delete the subscription *id*. Its callbacks aren't told about it,
         nor called with what the server still sends for it."""
         self._subscription_id = int(id)
-        node = etree.Element(qualify(self._NAME, _SN), nsmap={None: _SN})
-        sub_ele_ns(node, "id", _SN).text = str(self._subscription_id)
+        node = self._build(self._subscription_id)
         # Before sending: the server may send subscription-terminated as soon
         # as it has replied.
         self._session._subscriptions.set_closing(self._subscription_id, True)
@@ -297,10 +296,18 @@ class DeleteSubscription(RPC):
             self._session._subscriptions.set_closing(self._subscription_id, False)
             raise
 
+    def _build(self, id):
+        node = etree.Element(qualify(self._NAME, _SN), nsmap={None: _SN})
+        sub_ele_ns(node, "id", _SN).text = str(id)
+        return node
+
+    def _succeeded(self, raw):
+        return _reply_ok(raw)
+
     def deliver_reply(self, raw):
         # On success the subscription stays registered, marked closing, until
         # the server's subscription-terminated (if any) removes it.
-        if not _reply_ok(raw):
+        if not self._succeeded(raw):
             self._session._subscriptions.set_closing(self._subscription_id, False)
         super().deliver_reply(raw)
 

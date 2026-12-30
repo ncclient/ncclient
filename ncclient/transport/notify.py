@@ -104,10 +104,12 @@ class YangPushNotification(_SubscriptionNotification):
 
     @property
     def datastore_ele(self):
-        """The ``datastore-contents`` element of a ``push-update``, or ``None``.
-        Pre-RFC servers send ``datastore-contents-xml``, which this also
-        returns."""
-        return self._find('datastore-contents', 'datastore-contents-xml')
+        """The ``datastore-contents`` element of a ``push-update``. As in the
+        CiscoDevNet fork of ncclient, for a ``push-change-update`` this is
+        :attr:`changes_ele`. Pre-RFC servers send ``datastore-contents-xml``,
+        which this also returns. ``None`` if there is neither."""
+        found = self._find('datastore-contents', 'datastore-contents-xml')
+        return found if found is not None else self.changes_ele
 
     @property
     def changes_ele(self):

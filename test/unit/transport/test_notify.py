@@ -76,7 +76,8 @@ class TestMakeNotification(unittest.TestCase):
         self.assertEqual(n.kind, "push-change-update")
         self.assertEqual(n.type, YangPushNotificationType.PUSH_CHANGE_UPDATE)
         self.assertEqual(n.subscription_id, 2)
-        self.assertIsNone(n.datastore_ele)
+        # as in the CiscoDevNet fork
+        self.assertIs(n.datastore_ele, n.changes_ele)
         # yang-patch comes from a grouping, so it is in yang-push's namespace
         patch = n.changes_ele[0]
         self.assertEqual(patch.tag, "{urn:ietf:params:xml:ns:yang:ietf-yang-push}yang-patch")
