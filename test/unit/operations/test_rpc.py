@@ -162,6 +162,20 @@ xml_error_then_warning = """<rpc-reply xmlns="urn:ietf:params:xml:ns:netconf:bas
 	</rpc-error>
 </rpc-reply>"""
 
+# Issue #700: a pretty-printing server pads <error-severity> with whitespace.
+xml_error_padded = """<rpc-reply xmlns="urn:ietf:params:xml:ns:netconf:base:1.0" message-id="urn:uuid:006">
+	<rpc-error>
+		<error-type>application</error-type>
+		<error-tag>invalid-value</error-tag>
+		<error-severity>
+			error
+		</error-severity>
+		<error-message>fatal error</error-message>
+	</rpc-error>
+</rpc-reply>"""
+
+xml_warning_padded = xml_error_padded.replace("error\n\t\t</error-severity>", "warning\n\t\t</error-severity>")
+
 xml_warning_only_two = """<rpc-reply xmlns="urn:ietf:params:xml:ns:netconf:base:1.0" message-id="urn:uuid:005">
 	<rpc-error>
 		<error-type>application</error-type>
@@ -444,6 +458,18 @@ class TestRPC(unittest.TestCase):
         node = new_ele("commit")
         result = obj._request(node)
         self.assertIsNotNone(result)
+
+    @patch('ncclient.transport.Session.send')
+    @patch(patch_str)
+    def test_rpc_error_raise_mode_padded_severity(self, mock_thread, mock_send):
+        # #700: compare the severity without its surrounding whitespace.
+        device_handler, session = self._mock_device_handler_and_session()
+        obj = RPC(session, device_handler, raise_mode=RaiseMode.ERRORS, timeout=0)
+        obj.deliver_reply(xml_error_padded)
+        self.assertRaises(RPCError, obj._request, new_ele("commit"))
+        obj = RPC(session, device_handler, raise_mode=RaiseMode.ERRORS, timeout=0)
+        obj.deliver_reply(xml_warning_padded)
+        self.assertIsNotNone(obj._request(new_ele("commit")))
 
     # #593: with a device handler that transforms replies (junos), sync RPCs
     # return an NCElement. It must still behave like the RPCReply it wraps.
