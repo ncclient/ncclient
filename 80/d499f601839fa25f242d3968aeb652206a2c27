@@ -1,0 +1,22 @@
+test/unit/operations/third_party/hpcomware/test_rpc.py
+  s_a3de1311d496c0::t_0bcb3fad3f1590 44-54
+  s_a3de1311d496c0::t_3966e032f4100c 43
+ncclient/operations/third_party/hpcomware/rpc.py
+  s_a3de1311d496c0::t_1a90250e6c5082 14,16-17,37,39-40
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "80d499f601839fa25f242d3968aeb652206a2c27",
+  "prompts": {},
+  "sessions": {
+    "s_a3de1311d496c0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e7f462d0-83ca-4299-bd38-d650a9ca0d3e",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Einar Nilsen-Nygaard <einarnn@gmail.com>"
+    }
+  }
+}
