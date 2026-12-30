@@ -62,10 +62,10 @@ Work through the phases in order. Items marked **DECISION** need a maintainer ca
       it's what #540 would have broken. Put it in `test/unit/test_public_api.py`.
       `test_vendor_operations_take_precedence` pins those, plus any vendor operation that shadows a base one on
       every public device handler; a concrete `Manager.commit` makes it fail.
-- [ ] #711: YANG Push and subscribed notifications (RFC 8639/8641), superseding the CiscoDevNet fork (#500). The new
-      API is provisional in 0.9.x, and the fork's pre-RFC dialect becomes an IOS XE vendor operation. It doesn't
-      block `v0.9.0rc1`: it goes in 0.9.0 if it's ready by then, otherwise in a 0.9.x release. Accepted breakage:
-      `establish_subscription` and the other subscription method names stop reaching the catch-all RPC.
+- [x] #711: YANG Push and subscribed notifications (RFC 8639/8641), superseding the CiscoDevNet fork (#500). The new
+      API is provisional in 0.9.x, and the fork's pre-RFC dialect becomes an IOS XE vendor operation. Accepted
+      breakage: `establish_subscription` and the other subscription method names stop reaching the catch-all RPC.
+      Done in 0.9.0 (#712), tested against netopeer2 and IOS XE; the release note is tracked in 1.10.
 
 ### 1.3 Deprecations (warn in 0.9, remove in 1.0)
 
@@ -209,7 +209,7 @@ relying on deliberately.
   - fix and behaviour change, #708: a synchronous RPC that times out is no longer kept for the life of the
     session. A reply with an unknown `message-id`, e.g. a late one, is logged and dropped; it used to raise
     `OperationError` on the session thread, which ended the session.
-  - new, provisional, #711 (if it ships in 0.9.0): YANG Push and dynamic subscriptions (RFC 8639/8641):
+  - new, provisional, #711: YANG Push and dynamic subscriptions (RFC 8639/8641):
     `establish_subscription` (with a callback and errback per subscription), `modify_subscription`,
     `delete_subscription` and `kill_subscription`, and the `YangPushNotification` and
     `SubscriptionStateNotification` that `take_notification()` now returns for those notifications (subclasses
