@@ -23,7 +23,7 @@ Unexpected disconnects
 ----------------------
 
 The session runs on its own thread, so when the server or the network closes it, there's no caller to
-raise an exception to: pending RPCs fail with :exc:`SessionCloseError`, and :attr:`Manager.connected
+raise an exception to: pending RPCs fail, typically with :exc:`SessionCloseError`, and :attr:`Manager.connected
 <ncclient.manager.Manager.connected>` becomes ``False``. To be told when that happens, pass a
 :class:`SessionDisconnectListener` as ``disconnect_listener`` to :func:`~ncclient.manager.connect` or to
 :func:`~ncclient.manager.connect_ssh`, :func:`~ncclient.manager.connect_tls`,

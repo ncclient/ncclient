@@ -349,8 +349,18 @@ class TestSessionDisconnectListener(unittest.TestCase):
         if hello:
             self.peer.sendall(SERVER_HELLO_10)
             session._post_connect(timeout=5)
+            self._read_client_hello()
         self.addCleanup(session.close)
         return session
+
+    def _read_client_hello(self):
+        # Read what the client sent, as a server would: on Linux, closing a
+        # socket with unread data sends a RST, which the client sees as
+        # ConnectionResetError instead of EOF.
+        self.peer.settimeout(5)
+        data = b''
+        while not data.endswith(b']]>]]>'):
+            data += self.peer.recv(4096)
 
     def _wait_for_exit(self, session):
         session.join(5)
