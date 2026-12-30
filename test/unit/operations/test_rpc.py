@@ -286,6 +286,16 @@ class TestRPC(unittest.TestCase):
         self.assertEqual(result, obj)
 
     @patch('ncclient.transport.Session.send')
+    def test_rpc_async_set_after_creation(self, mock_send):
+        device_handler, session = self._mock_device_handler_and_session()
+        obj = RPC(session, device_handler)
+        obj.is_async = True
+        self.assertTrue(obj.is_async)
+        with patch.object(obj.event, "wait") as wait:
+            self.assertIs(obj._request(new_ele("commit")), obj)
+        wait.assert_not_called()
+
+    @patch('ncclient.transport.Session.send')
     @patch(patch_str)
     def test_rpc_timeout_error(self, mock_thread, mock_send):
         device_handler, session = self._mock_device_handler_and_session()

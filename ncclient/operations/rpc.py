@@ -471,8 +471,6 @@ class RPC:
 
     def __set_async(self, async_mode=True):
         self._async = async_mode
-        if async_mode and not self._session.can_pipeline:
-            raise UserWarning('Asynchronous mode not supported for this device/session')
 
     def __set_raise_mode(self, mode):
         assert(mode in (RaiseMode.NONE, RaiseMode.ERRORS, RaiseMode.ALL))
