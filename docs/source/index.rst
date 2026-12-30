@@ -37,10 +37,13 @@ Device handlers are easy to implement and prove to be futureproof.
 
 The latest pull request merge includes support for Huawei devices with name **huawei** in device_params.
 
+.. _device_handlers:
+
 Supported device handlers
 -------------------------
 * Alcatel Lucent: `device_params={'name':'alu'}`
 * Ciena: `device_params={'name':'ciena'}`
+* Ericsson: `device_params={'name':'ericsson'}`
 * Cisco:
     - CSR: `device_params={'name':'csr'}` (deprecated, removed in 1.0: use `iosxe`)
     - Nexus: `device_params={'name':'nexus'}`
@@ -52,6 +55,7 @@ Supported device handlers
     - `device_params={'name':'huawei'}`
     - `device_params={'name':'huaweiyang'}`
 * Juniper: `device_params={'name':'junos'}`
+* Nokia SR OS: `device_params={'name':'sros'}`
 * Server or anything not in above: `device_params={'name':'default'}`
 
 
@@ -61,6 +65,7 @@ Contents:
 
     manager
     api
+    api_stability
 
 Indices and tables
 ------------------

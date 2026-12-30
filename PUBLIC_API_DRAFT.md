@@ -1,5 +1,9 @@
 # ncclient public API: draft definition for 1.0
 
+> **Superseded for users by the docs page [`docs/source/api_stability.rst`](docs/source/api_stability.rst)**
+> ("API stability and versioning"), which states the rules, the tiers and the versioning policy. This file stays
+> as the maintainers' record of the decisions (A–G) and their rationale. Change the docs page, not this list.
+
 Status: **draft for maintainer review** (2026-12-28, drafted against `master` @ `b5ab946`).
 
 Decisions A–G were accepted. Branch `feat/public-api-0.9` implements the 0.9 part of each; §8 records what was done and where it differs from the original recommendation.

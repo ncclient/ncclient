@@ -4,6 +4,10 @@
 .. module:: ncclient.transport
     :synopsis: Transport / Session layer
 
+Most users never touch this layer: the :mod:`~ncclient.manager` factory functions create the session.
+It's documented for :doc:`extending <extending>` ncclient and for working with a session directly, through
+:meth:`Manager.session() <ncclient.manager.Manager.session>`.
+
 Base types
 -----------
 
@@ -16,18 +20,57 @@ Base types
 SSH session implementation
 --------------------------
 
+The default transport, built on paramiko. :func:`~ncclient.manager.connect_ssh` and
+:func:`~ncclient.manager.connect` take the keyword arguments of :meth:`SSHSession.connect
+<ncclient.transport.ssh.SSHSession.connect>`.
+
 .. autofunction:: ncclient.transport.ssh.default_unknown_host_cb
 
 .. autoclass:: ncclient.transport.ssh.SSHSession
     :show-inheritance:
-    :members: load_known_hosts, close, transport
+    :members: connect, load_known_hosts, close, transport
 
-    .. automethod:: connect(host[, port=830, timeout=None, unknown_host_cb=default_unknown_host_cb, username=None, password=None, key_filename=None, allow_agent=True, hostkey_verify=True, hostkey=None, look_for_keys=True, ssh_config=None, bind_addr=None])
+TLS session implementation
+--------------------------
+
+NETCONF over TLS (:rfc:`7589`), used by :func:`~ncclient.manager.connect_tls`.
+
+.. autoclass:: ncclient.transport.tls.TLSSession
+    :show-inheritance:
+    :members: connect
+
+Unix domain socket session implementation
+-----------------------------------------
+
+NETCONF over a local Unix domain socket, used by :func:`~ncclient.manager.connect_uds`. Not available on
+Windows.
+
+.. autoclass:: ncclient.transport.unixSocket.UnixSocketSession
+    :show-inheritance:
+    :members: connect
+
+libssh session implementation (provisional)
+-------------------------------------------
+
+An alternative SSH transport built on libssh, through the `ssh-python <https://pypi.org/project/ssh-python/>`_
+package (``pip install ncclient[libssh]``). Used by :func:`~ncclient.manager.connect_libssh`, or by
+:func:`~ncclient.manager.connect` with ``use_libssh=True``.
+
+.. warning::
+    The libssh transport is **provisional**: it isn't covered by ncclient's :doc:`API stability <api_stability>`
+    guarantees, and may change in any release.
+
+.. autoclass:: ncclient.transport.libssh.LibSSHSession
+    :show-inheritance:
+    :members: connect, close
 
 Errors
 ------
 
 .. autoexception:: TransportError
+    :show-inheritance:
+
+.. autoexception:: SessionError
     :show-inheritance:
 
 .. autoexception:: SessionCloseError
@@ -40,6 +83,15 @@ Errors
     :show-inheritance:
 
 .. autoexception:: SSHUnknownHostError
+    :show-inheritance:
+
+.. autoexception:: NetconfFramingError
+    :show-inheritance:
+
+.. autoexception:: TLSError
+    :show-inheritance:
+
+.. autoexception:: UnixSocketError
     :show-inheritance:
 
 .. autoexception:: TransportPermissionError

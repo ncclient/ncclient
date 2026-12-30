@@ -114,26 +114,42 @@ relying on deliberately.
 
 ### 1.7 Documentation (the bulk of 0.9)
 
-- [ ] Turn `PUBLIC_API_DRAFT.md` into a docs page ("API stability"), linked from `index.rst`.
-- [ ] Write a versioning policy (it can live on the same page):
+- [x] Turn `PUBLIC_API_DRAFT.md` into a docs page ("API stability"), linked from `index.rst`.
+      `docs/source/api_stability.rst`. `PUBLIC_API_DRAFT.md` stays as the record of decisions A–G, with a header
+      pointing at the page.
+- [x] Write a versioning policy (it can live on the same page):
   - SemVer, and what "public" means (point at the tiers);
   - deprecation window: at least one minor release with a `DeprecationWarning` before removal;
   - Python support policy (`>=3.11` from 0.9.0; see 1.8);
   - where release notes live (GitHub releases).
 
-  Then close #417 with a link to it.
-- [ ] Document the missing entry points in `manager.rst`: `connect_tls`, `connect_uds`, `connect_libssh`,
-      `connect_ioproc`, `call_home`, and `use_libssh=True`.
-- [ ] Document `TLSSession`, `UnixSocketSession` and `LibSSHSession` (marked provisional) in `transport.rst`.
-- [ ] Drop the hard-coded `SSHSession.connect()` signature in `transport.rst`; it shows a non-existent `hostkey`
+  Then close #417 with a link to it. Policy written (same page, including the 0.9 deprecations table); close
+  #417 once it's live on Read the Docs.
+- [x] Document the missing entry points in `manager.rst`: `connect_tls`, `connect_uds`, `connect_libssh`,
+      `connect_ioproc`, `call_home`, and `use_libssh=True`. Each got a real docstring (most had none or one
+      line), and `connect` is documented as a function. `index.rst` gained the missing `sros` and `ericsson`
+      handlers.
+- [ ] **Bug found while documenting:** `manager.connect()` dispatches only `if "host" in kwds`, so
+      `connect("router", ...)` with a positional host returns `None` silently. Documented for now ("pass *host* by
+      keyword"). Fix: fall through to `connect_ssh(*args, **kwds)` when there's no `host` keyword. That's
+      additive (nothing can rely on getting `None`), so it can go in 0.9.
+- [x] Document `TLSSession`, `UnixSocketSession` and `LibSSHSession` (marked provisional) in `transport.rst`.
+      Also the four exceptions it was missing (`SessionError`, `NetconfFramingError`, `TLSError`,
+      `UnixSocketError`). `conf.py` mocks `ssh`, so autodoc doesn't need ssh-python.
+- [x] Drop the hard-coded `SSHSession.connect()` signature in `transport.rst`; it shows a non-existent `hostkey`
       and misses 9 parameters. Let autodoc generate it, and remove the "keep in sync" comment in `ssh.py`.
-- [ ] Write `extending.rst` (currently a single "TODO"): device handlers and their hooks, `SessionListener`,
+- [x] Write `extending.rst` (currently a single "TODO"): device handlers and their hooks, `SessionListener`,
       custom operations by subclassing `RPC` (`_request`, `_assert`, `DEPENDS`, `REPLY_CLS`), vendor operations.
-- [ ] Fix the PyPI page. It renders `README.rst`, which still says "Python 2.7 or Python 3.4+" and stops at 0.6.
+      Also vendor-operation precedence, the catch-all `__getattr__` RPC, and that new transports aren't a stable
+      extension point yet. Its examples were run against a mocked session. `Manager.execute` got a docstring and
+      a `manager.rst` entry.
+- [x] Fix the PyPI page. It renders `README.rst`, which still says "Python 2.7 or Python 3.4+" and stops at 0.6.
       Either point `readme` in `pyproject.toml` at `README.md`, or bring `README.rst` up to date. One README is
-      better than two.
-- [ ] Note the paramiko 5 change: SHA-1 `ssh-rsa` is gone entirely, so RSA-key auth to `ssh-rsa`-only devices
-      needs `paramiko<5`. No ncclient option can restore it.
+      better than two. `readme` now points at `README.md` and `README.rst` is gone; `twine check` passes and the
+      metadata is `text/markdown`. Takes effect on PyPI with the next upload (0.9.0rc1).
+- [x] Note the paramiko 5 change: SHA-1 `ssh-rsa` is gone entirely, so RSA-key auth to `ssh-rsa`-only devices
+      needs `paramiko<5`. No ncclient option can restore it. In `README.md` "Requirements" (whose dependency lines
+      were also stale: paramiko 1.7+, setuptools) and in the `disabled_algorithms` docs of `SSHSession.connect`.
 
 ### 1.8 CI, packaging and release process
 
@@ -203,7 +219,8 @@ Give users time on 0.9.0's warnings before starting this phase; how long is the 
       CI job that installs the minimum versions.
 - [ ] Update `test/unit/test_public_api.py`: `__all__` assertions for the new lists, keyword-only signatures,
       removed names gone.
-- [ ] Update `PUBLIC_API_DRAFT.md`'s successor (the docs page) to say "1.0" rather than "draft".
+- [ ] Update `docs/source/api_stability.rst` for 1.0: SemVer applies, the 0.9 deprecations are removed, and the new
+      `__all__` lists are in place.
 
 ### Quality gates before tagging rc1
 
@@ -251,4 +268,4 @@ None of these blocks 1.0, and all can be added without breaking anything.
 | Where | Question | Recommendation |
 |---|---|---|
 | Phase 2 | How long 0.9.0's warnings get before 1.0.0rc1 | At least one quarter, so downstream projects see the warnings in a release cycle |
-| 1.0 API | Is `Manager.__getattr__`'s catch-all public? Any unknown attribute is sent as an RPC (`m.get_confg()` sends `<get-confg/>`, and `hasattr(m, "x")` is always `True`) | Keep it and document it as public in `PUBLIC_API_DRAFT.md` §2.2; removing it would break code that depends on it, and `m.rpc()` covers the explicit case |
+| 1.0 API | Is `Manager.__getattr__`'s catch-all public? Any unknown attribute is sent as an RPC (`m.get_confg()` sends `<get-confg/>`, and `hasattr(m, "x")` is always `True`) | Keep it and document it as public in `docs/source/api_stability.rst` (`extending.rst` already describes it); removing it would break code that depends on it, and `m.rpc()` covers the explicit case |

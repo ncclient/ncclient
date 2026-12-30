@@ -57,6 +57,12 @@ class UnixSocketSession(Session):
         self._connected = False
 
     def connect(self, path=None, timeout=DEFAULT_TIMEOUT):
+        """Connect to the NETCONF server listening on the Unix domain socket *path*.
+
+        *timeout* is the socket timeout in seconds.
+
+        :raise UnixSocketError: if the connection can not be established.
+        """
         sock = socket.socket(AF_UNIX, SOCK_STREAM)
         sock.settimeout(timeout)
 

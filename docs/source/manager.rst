@@ -17,11 +17,22 @@ These attributes control what capabilties are exchanged with the NETCONF server 
 Factory functions
 -----------------
 
-A :class:`Manager` instance is created using a factory function.
+A :class:`Manager` instance is created using a factory function. :func:`connect` covers SSH, which is what
+most NETCONF servers speak; the others are for the other transports.
+
+.. autofunction:: connect
 
 .. autofunction:: connect_ssh
 
-.. autodata:: connect
+.. autofunction:: connect_tls
+
+.. autofunction:: connect_uds
+
+.. autofunction:: call_home
+
+.. autofunction:: connect_libssh
+
+.. autofunction:: connect_ioproc
 
 Manager
 -------
@@ -118,6 +129,8 @@ Presence of capabilities is verified to the extent possible, and you can expect 
     .. method:: poweroff_machine()
 
        `poweroff_machine` is mapped to :class:`~ncclient.operations.PoweroffMachine`
+
+    .. automethod:: execute
 
     .. automethod:: locked(target)
 

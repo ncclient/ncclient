@@ -117,7 +117,7 @@ class LibSSHSession(Session):
         Note: Some arguments are not implemented due to limitations in the underlying libssh library
         in comparison to original paramiko library. These arguments are ignored.
 
-        ### Parameters:
+        **Parameters:**
         - host: The hostname or IP address of the SSH server.
         - port: The port number to connect to (default is 830).
         - username: The username for authentication.
