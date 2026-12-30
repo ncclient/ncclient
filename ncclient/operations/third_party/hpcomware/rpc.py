@@ -11,8 +11,10 @@ class DisplayCommand(RPC):
         """
         if isinstance(cmds, list):
             cmd = '\n'.join(cmds)
-        elif isinstance(cmds, str) or isinstance(cmds, unicode):
+        elif isinstance(cmds, str):
             cmd = cmds
+        else:
+            raise TypeError("cmds must be a str or a list, not %s" % type(cmds).__name__)
 
         node = etree.Element(qualify('CLI', BASE_NS_1_0))
 
@@ -32,8 +34,10 @@ class ConfigCommand(RPC):
 
         if isinstance(cmds, list):
             cmd = '\n'.join(cmds)
-        elif isinstance(cmds, str) or isinstance(cmds, unicode):
+        elif isinstance(cmds, str):
             cmd = cmds
+        else:
+            raise TypeError("cmds must be a str or a list, not %s" % type(cmds).__name__)
 
         node = etree.Element(qualify('CLI', BASE_NS_1_0))
 
