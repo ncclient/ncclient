@@ -1,0 +1,31 @@
+docs/source/extending.rst
+  s_a3de1311d496c0::t_db08928d5e8f5f 113-114,116-118,124-158
+  s_a3de1311d496c0::t_1ce875b07fef43 159
+examples/base/nc14.py
+  s_a3de1311d496c0::t_7fe4699cb296fb 1-64
+ncclient/transport/parser.py
+  s_a3de1311d496c0::t_db08928d5e8f5f 108-110,112-113
+ncclient/devices/default.py
+  s_a3de1311d496c0::t_db08928d5e8f5f 234-248
+test/unit/transport/test_malformed.py
+  s_a3de1311d496c0::t_28d1f7ed2e1e06 90,140-142,213
+  s_a3de1311d496c0::t_eedeaa87d9c090 14,93,96,174-198,210-212,214-234
+  s_a3de1311d496c0::t_36db4dcb6bfd2f 17,199-209
+  s_a3de1311d496c0::t_d8ee733e23b082 143
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "07cef477753bc27e6fec602d8c8ff61bedac263b",
+  "prompts": {},
+  "sessions": {
+    "s_a3de1311d496c0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e7f462d0-83ca-4299-bd38-d650a9ca0d3e",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Einar Nilsen-Nygaard <einarnn@gmail.com>"
+    }
+  }
+}
