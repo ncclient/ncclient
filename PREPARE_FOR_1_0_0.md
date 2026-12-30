@@ -132,8 +132,9 @@ relying on deliberately.
 - [ ] Fix the PyPI page. It renders `README.rst`, which still says "Python 2.7 or Python 3.4+" and stops at 0.6.
       Either point `readme` in `pyproject.toml` at `README.md`, or bring `README.rst` up to date. One README is
       better than two.
-- [ ] Note the paramiko 5 change: SHA-1 `ssh-rsa` is gone entirely, so RSA-key auth to `ssh-rsa`-only devices
-      needs `paramiko<5`. No ncclient option can restore it.
+- [x] Note the paramiko 5 change: SHA-1 `ssh-rsa` is gone entirely, so RSA-key auth to `ssh-rsa`-only devices
+      needs `paramiko<5`. No ncclient option can restore it. In `README.md` "Requirements" (whose dependency lines
+      were also stale: paramiko 1.7+, setuptools) and in the `disabled_algorithms` docs of `SSHSession.connect`.
 
 ### 1.8 CI, packaging and release process
 
