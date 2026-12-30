@@ -1,0 +1,32 @@
+ncclient/transport/notify.py
+  s_a3de1311d496c0::t_16fc44e8f4eab3 107-112
+ncclient/operations/subscribe.py
+  s_a3de1311d496c0::t_16fc44e8f4eab3 289,299-306,310
+ncclient/operations/third_party/iosxe/rpc.py
+  s_a3de1311d496c0::t_e8dbbbb946ee1e 4-6,12-129
+ncclient/devices/iosxe.py
+  s_a3de1311d496c0::t_b12c39e6511d5f 17-18,40-42
+test/unit/operations/third_party/iosxe/test_rpc.py
+  s_a3de1311d496c0::t_6680e2048fdf50 100-102
+  s_a3de1311d496c0::t_c00961509d9f01 3,5,9-10,25-99,103-135
+test/unit/transport/test_notify.py
+  s_a3de1311d496c0::t_16fc44e8f4eab3 79-80
+test/unit/devices/test_iosxe.py
+  s_a3de1311d496c0::t_c00961509d9f01 23-25
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "bd132c873ad68a8c24dab00ccd2c3c890d61fe3e",
+  "prompts": {},
+  "sessions": {
+    "s_a3de1311d496c0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e7f462d0-83ca-4299-bd38-d650a9ca0d3e",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Einar Nilsen-Nygaard <einarnn@gmail.com>"
+    }
+  }
+}
