@@ -1,0 +1,28 @@
+docs/source/manager.rst
+  s_a3de1311d496c0::t_119a09951c67a5 125-141
+docs/source/operations.rst
+  s_a3de1311d496c0::t_119a09951c67a5 137-211
+examples/base/nc13.py
+  s_a3de1311d496c0::t_e463cedb2a1213 32-37,57-58
+  s_a3de1311d496c0::t_0b3fa610996ad5 1-31,38-56,59-67
+PREPARE_FOR_1_0_0.md
+  s_a3de1311d496c0::t_11965107baa5fb 212-220
+docs/source/api_stability.rst
+  s_a3de1311d496c0::t_119a09951c67a5 149-153,160
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "fefeba23e448d16045edc8c05d152f972ba0be17",
+  "prompts": {},
+  "sessions": {
+    "s_a3de1311d496c0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e7f462d0-83ca-4299-bd38-d650a9ca0d3e",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Einar Nilsen-Nygaard <einarnn@gmail.com>"
+    }
+  }
+}
