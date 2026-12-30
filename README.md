@@ -47,7 +47,7 @@ by [Leonidas Poulopoulos (@leopoul)](http://ncclient.org) and Einar Nilsen-Nygaa
 
 * Python 3.11+
 * paramiko 3.2+
-* lxml 3.3.0+
+* lxml 4.9.3+
 * libxml2
 * libxslt
 * Optional: ssh-python 1.1.1+, for the provisional libssh transport (`pip install ncclient[libssh]`)
