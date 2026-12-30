@@ -57,9 +57,11 @@ Work through the phases in order. Items marked **DECISION** need a maintainer ca
 - [ ] Ask downstream projects to move off private attributes:
   - PyEZ: `_conn._session` → `Manager.session()` (0.8.0), `_conn._device_handler` → `Manager.device_handler`;
   - Ansible `netcommon`: `manager._timeout` → `Manager.timeout`.
-- [ ] Test that vendor operations take precedence (test-only): `m.commit` and `m.rpc` on junos, and `m.commit` on
+- [x] Test that vendor operations take precedence (test-only): `m.commit` and `m.rpc` on junos, and `m.commit` on
       sros, must dispatch to the vendor classes, not `edit.Commit` / `GenericRPC`. Nothing checks this today, and
       it's what #540 would have broken. Put it in `test/unit/test_public_api.py`.
+      `test_vendor_operations_take_precedence` pins those, plus any vendor operation that shadows a base one on
+      every public device handler; a concrete `Manager.commit` makes it fail.
 
 ### 1.3 Deprecations (warn in 0.9, remove in 1.0)
 
