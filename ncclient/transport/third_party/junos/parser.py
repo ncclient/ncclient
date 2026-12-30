@@ -32,7 +32,7 @@ from ncclient.transport.parser import MSG_DELIM, MSG_DELIM_LEN
 import logging
 logger = logging.getLogger("ncclient.transport.third_party.junos.parser")
 
-from ncclient.xml_ import BASE_NS_1_0
+from ncclient.xml_ import BASE_NS_1_0, _NO_ENTITIES
 
 RPC_REPLY_END_TAG = "</rpc-reply>"
 RFC_RPC_REPLY_END_TAG = "</nc:rpc-reply>"
@@ -139,7 +139,7 @@ def _get_sax_parser_root(xml):
     if isinstance(xml, etree._Element):
         root = xml
     else:
-        root = etree.fromstring(xml)
+        root = etree.fromstring(xml, parser=etree.XMLParser(**_NO_ENTITIES))
     return root
 
 

@@ -33,6 +33,7 @@ The new [API stability](https://ncclient.readthedocs.io/en/latest/api_stability.
 - #699: an `RPCError` that combines several `<rpc-error>`s reports `severity == 'warning'` when every error is a warning, and its `type`, `tag`, `app_tag`, `path` and `info` are `None` instead of raising `AttributeError`.
 - #700: an `<error-severity>` padded with whitespace raises under the default `RaiseMode.ERRORS`. It used to be returned silently.
 - #715: `manager.connect()` without any host raises `TypeError`. It used to return `None`.
+- ncclient no longer resolves the entities a DTD declares, in a device's replies or in XML strings passed to it. With lxml older than 6.1.3, a device could make ncclient open local files. With lxml older than 5.0, it could also put their contents in a reply, or, with `huge_tree`, expand a "billion laughs" of under 1KB to hundreds of megabytes. Predefined entities such as `&amp;` and character references such as `&#65;` still work. NETCONF doesn't use DTDs.
 - `ncclient.operations.rpc`, `.edit`, `.retrieve` and the other operation modules, `ncclient.transport.session`, the vendor `rpc` modules and the H3C and Huawei device modules no longer re-export `ncclient.xml_`'s names: `from ncclient.operations.rpc import *` no longer brings in `sub_ele`. Import them from `ncclient.xml_`. `ncclient.manager` still re-exports them until 1.0.
 
 ## New
