@@ -1,9 +1,13 @@
 import unittest
 import os
+import pathlib
+import shutil
 import sys
+import tempfile
 
 from ncclient import manager
 from ncclient.xml_ import *
+from ncclient.transport.third_party.junos.parser import _get_sax_parser_root
 file_path = os.path.join(os.getcwd(), "test", "unit", "reply1")
 
 
@@ -303,3 +307,79 @@ class TestEncodings(unittest.TestCase):
                 reply = ('<?xml version="1.0" encoding="%s"?><rpc-reply xmlns="%s" message-id="1">'
                          '<data><a>café</a></data></rpc-reply>' % (declared, BASE_NS_1_0))
                 self.assertEqual(NCElement(reply, transform_reply).xpath("//a")[0].text, "café")
+
+
+class TestEntities(unittest.TestCase):
+    """A NETCONF peer's DTD must not make ncclient read local files or expand
+    entities, whichever lxml is installed: older ones resolve external
+    entities by default."""
+
+    SECRET = "s3cret-file-content"
+
+    def setUp(self):
+        tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, tmp)
+        secret = os.path.join(tmp, "secret.txt")
+        with open(secret, "w") as f:
+            f.write(self.SECRET)
+        dtd = os.path.join(tmp, "evil.dtd")
+        with open(dtd, "w") as f:
+            f.write('<!ENTITY loaded "%s">' % self.SECRET)
+        self.secret_uri = pathlib.Path(secret).as_uri()
+        self.dtd_uri = pathlib.Path(dtd).as_uri()
+
+    def reply(self, dtd, body="", attrs=""):
+        return ('<?xml version="1.0"?><!DOCTYPE rpc-reply [%s]>'
+                '<rpc-reply xmlns="%s" message-id="1"%s>%s</rpc-reply>'
+                % (dtd, BASE_NS_1_0, attrs, body))
+
+    def assertParsedSafely(self, xml, check):
+        """Parse *xml* every way ncclient parses a peer's XML. Each must refuse
+        it, or return output that passes *check*."""
+        junos = manager.make_device_handler({'name': 'junos'}).transform_reply()
+        parsers = {
+            "to_ele": lambda: "".join(to_ele(xml).itertext()),
+            "to_ele huge_tree": lambda: "".join(to_ele(xml, huge_tree=True).itertext()),
+            "parse_root": lambda: str(parse_root(xml)),
+            "NCElement": lambda: NCElement(xml, junos).tostring.decode(),
+            "NCElement huge_tree": lambda: NCElement(xml, junos, huge_tree=True).tostring.decode(),
+            "Junos SAX filter": lambda: "".join(_get_sax_parser_root(xml).itertext()),
+        }
+        for name, parse in parsers.items():
+            with self.subTest(parser=name):
+                try:
+                    output = parse()
+                except etree.XMLSyntaxError:
+                    continue
+                check(output)
+
+    def assertNoSecret(self, output):
+        self.assertNotIn(self.SECRET, output)
+
+    def test_external_entity_not_read(self):
+        xml = self.reply('<!ENTITY x SYSTEM "%s">' % self.secret_uri,
+                         '<rpc-error><error-message>&x;</error-message></rpc-error>')
+        self.assertParsedSafely(xml, self.assertNoSecret)
+
+    def test_external_parameter_entity_not_loaded(self):
+        # The loaded DTD would define &loaded; for the body and the attribute
+        xml = self.reply('<!ENTITY %% p SYSTEM "%s"> %%p;' % self.dtd_uri,
+                         '<data>&loaded;</data>', ' a="&loaded;"')
+        self.assertParsedSafely(xml, self.assertNoSecret)
+
+    def test_entities_not_expanded(self):
+        # "Billion laughs": 3MB of text from a few hundred bytes. lxml before
+        # 5.0 expands it all when huge_tree is set.
+        dtd = '<!ENTITY l0 "lol">' + "".join(
+            '<!ENTITY l%d "%s">' % (i, "&l%d;" % (i - 1) * 10) for i in range(1, 7))
+        xml = self.reply(dtd, '<data>&l6;</data>')
+        self.assertParsedSafely(xml, lambda output: self.assertLess(len(output), 10000))
+
+    def test_predefined_entities_and_character_references(self):
+        xml = ('<rpc-reply xmlns="%s" message-id="1" a="&lt;&#65;">'
+               '<data>&amp;&#x263A;</data></rpc-reply>' % BASE_NS_1_0)
+        self.assertEqual(to_ele(xml).findtext("{%s}data" % BASE_NS_1_0), "&\u263a")
+        self.assertEqual(parse_root(xml)[1]["a"], "<A")
+        junos = manager.make_device_handler({'name': 'junos'}).transform_reply()
+        self.assertEqual(NCElement(xml, junos).findtext("data"), "&\u263a")
+        self.assertEqual(_get_sax_parser_root(xml).findtext("{%s}data" % BASE_NS_1_0), "&\u263a")

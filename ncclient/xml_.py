@@ -29,10 +29,15 @@ from lxml import etree
 from ncclient import NCClientError
 from ncclient.namespaces import IETF
 
+# NETCONF doesn't use DTDs, so one must not make ncclient read local files,
+# use the network or expand entities. Older lxml resolves external entities by
+# default.
+_NO_ENTITIES = dict(resolve_entities=False, no_network=True)
+
 # ncclient parses a str by encoding it as UTF-8, so the parsers are told so: an
 # encoding declaration in the str is stale, and must not override it (#718).
-parser = etree.XMLParser(recover=False, encoding='UTF-8')
-huge_parser = etree.XMLParser(recover=False, huge_tree=True, encoding='UTF-8')
+parser = etree.XMLParser(recover=False, encoding='UTF-8', **_NO_ENTITIES)
+huge_parser = etree.XMLParser(recover=False, huge_tree=True, encoding='UTF-8', **_NO_ENTITIES)
 
 
 def _get_parser(huge_tree=False):
@@ -132,7 +137,7 @@ def to_ele(x, huge_tree=False):
 def parse_root(raw):
     "Efficiently parses the root element of a *raw* XML document, returning a tuple of its qualified name and attribute dictionary."
     fp = BytesIO(raw.encode('UTF-8'))
-    for event, element in etree.iterparse(fp, events=('start',), encoding='UTF-8'):
+    for event, element in etree.iterparse(fp, events=('start',), encoding='UTF-8', **_NO_ENTITIES):
         return (element.tag, element.attrib)
 
 def validated_element(x, tags=None, attrs=None):
@@ -249,7 +254,8 @@ class NCElement:
     @property
     def tostring(self):
         """return a pretty-printed string output for rpc reply"""
-        parser = etree.XMLParser(remove_blank_text=True, huge_tree=self.__huge_tree)
+        parser = etree.XMLParser(remove_blank_text=True, huge_tree=self.__huge_tree,
+                                 **_NO_ENTITIES)
         outputtree = etree.XML(etree.tostring(self.__doc), parser)
         return etree.tostring(outputtree, pretty_print=True)
 
@@ -261,12 +267,13 @@ class NCElement:
     def remove_namespaces(self, rpc_reply):
         """remove xmlns attributes from rpc reply"""
         self.__xslt=self.__transform_reply
-        self.__parser = etree.XMLParser(remove_blank_text=True, huge_tree=self.__huge_tree)
+        self.__parser = etree.XMLParser(remove_blank_text=True, huge_tree=self.__huge_tree,
+                                        **_NO_ENTITIES)
         self.__xslt_doc = etree.parse(io.BytesIO(self.__xslt), self.__parser)
         self.__transform = etree.XSLT(self.__xslt_doc)
         # As bytes: lxml rejects a str that has an encoding declaration (#718)
         reply_parser = etree.XMLParser(remove_blank_text=True, huge_tree=self.__huge_tree,
-                                       encoding='UTF-8')
+                                       encoding='UTF-8', **_NO_ENTITIES)
         reply = etree.parse(io.BytesIO(str(rpc_reply).encode('UTF-8')), parser=reply_parser)
         self.__root = etree.fromstring(str(self.__transform(reply)), parser=self.__parser)
         return self.__root
