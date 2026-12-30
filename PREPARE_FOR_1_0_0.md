@@ -124,8 +124,10 @@ relying on deliberately.
   Then close #417 with a link to it.
 - [ ] Document the missing entry points in `manager.rst`: `connect_tls`, `connect_uds`, `connect_libssh`,
       `connect_ioproc`, `call_home`, and `use_libssh=True`.
-- [ ] Document `TLSSession`, `UnixSocketSession` and `LibSSHSession` (marked provisional) in `transport.rst`.
-- [ ] Drop the hard-coded `SSHSession.connect()` signature in `transport.rst`; it shows a non-existent `hostkey`
+- [x] Document `TLSSession`, `UnixSocketSession` and `LibSSHSession` (marked provisional) in `transport.rst`.
+      Also the four exceptions it was missing (`SessionError`, `NetconfFramingError`, `TLSError`,
+      `UnixSocketError`). `conf.py` mocks `ssh`, so autodoc doesn't need ssh-python.
+- [x] Drop the hard-coded `SSHSession.connect()` signature in `transport.rst`; it shows a non-existent `hostkey`
       and misses 9 parameters. Let autodoc generate it, and remove the "keep in sync" comment in `ssh.py`.
 - [ ] Write `extending.rst` (currently a single "TODO"): device handlers and their hooks, `SessionListener`,
       custom operations by subclassing `RPC` (`_request`, `_assert`, `DEPENDS`, `REPLY_CLS`), vendor operations.

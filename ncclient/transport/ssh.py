@@ -174,7 +174,6 @@ class SSHSession(Session):
         self._channel = None
         self._connected = False
 
-    # REMEMBER to update transport.rst if sig. changes, since it is hardcoded there
     @positional_limit(2)
     def connect(
             self,
