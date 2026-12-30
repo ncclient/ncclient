@@ -246,3 +246,16 @@ class TestXML(unittest.TestCase):
         self.assertEqual(added.tag, "{urn:example}added")
         grandchild = sub_ele(added, "grandchild")
         self.assertEqual(grandchild.tag, "{urn:example}grandchild")
+
+    def test_replace_namespace_skips_comments_and_pis(self):
+        # Comments and processing instructions have no namespace; a
+        # device reply containing them must not crash replace_namespace
+        # (used by the Junos get-schema workaround).
+        ele = to_ele(
+            '<data xmlns="urn:old"><!-- note --><?pi data?>'
+            '<child xmlns:p="urn:old" p:attr="1"/></data>')
+        replace_namespace(ele, "urn:old", "urn:new")
+        self.assertEqual(ele.tag, "{urn:new}data")
+        child = ele[2]
+        self.assertEqual(child.tag, "{urn:new}child")
+        self.assertEqual(child.attrib, {"{urn:new}attr": "1"})
