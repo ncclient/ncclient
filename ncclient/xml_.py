@@ -84,13 +84,7 @@ ALU_CONFIG = "urn:alcatel-lucent.com:sros:ns:yang:conf-r13"
 SROS_GLOBAL_OPS_NS = "urn:nokia.com:sros:ns:yang:sr:oper-global"
 
 
-try:
-    register_namespace = etree.register_namespace
-except AttributeError:
-    def register_namespace(prefix, uri):
-        from xml.etree import ElementTree
-        # cElementTree uses ElementTree's _namespace_map, so that's ok
-        ElementTree._namespace_map[uri] = prefix
+register_namespace = etree.register_namespace
 
 for (ns, pre) in {
     BASE_NS_1_0: 'nc',

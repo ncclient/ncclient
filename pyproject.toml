@@ -85,3 +85,9 @@ publish = "hatch publish"
 
 [tool.pytest.ini_options]
 addopts = "--verbose"
+
+[tool.coverage.report]
+# Abstract methods and deliberate stubs: they can't run, so they don't count.
+exclude_also = [
+  "raise NotImplementedError",
+]
