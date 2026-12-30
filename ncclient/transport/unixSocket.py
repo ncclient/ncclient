@@ -76,7 +76,15 @@ class UnixSocketSession(Session):
         self._post_connect()
 
     def _transport_read(self):
+        if self._closing.is_set():
+            # close() closed the socket: end the session loop (#707).
+            return b""
         return self._socket.recv(BUF_SIZE)
+
+    def _transport_read_ready(self):
+        # A closed socket never becomes readable, so select() would never
+        # wake the session loop again: read now, to see the close (#707).
+        return self._closing.is_set()
 
     def _transport_write(self, data):
         return self._socket.send(data)

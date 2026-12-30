@@ -142,11 +142,16 @@ class TLSSession(Session):
         self._post_connect()
 
     def _transport_read(self):
+        if self._closing.is_set():
+            # close() closed the socket: end the session loop (#707).
+            return b""
         return self._socket.recv(BUF_SIZE)
 
     def _transport_read_ready(self):
-        # recv() may leave decrypted bytes even when the fd is no longer ready.
-        return self._socket.pending() > 0
+        # A closed socket never becomes readable, so after close() read now
+        # to end the session loop (#707). Otherwise, recv() may leave
+        # decrypted bytes even when the fd is no longer ready.
+        return self._closing.is_set() or self._socket.pending() > 0
 
     def _transport_write(self, data):
         return self._socket.send(data)

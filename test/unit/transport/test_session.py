@@ -381,13 +381,18 @@ class TestSessionDisconnectListener(unittest.TestCase):
         self.assertEqual(errors, [ex])  # pending RPCs failed first
 
     def test_client_close_does_not_notify(self):
-        # close() was called (it sets _closing), then the connection ends.
-        # UnixSocketSession.close() itself doesn't wake the session thread.
         session = self._session()
-        session._closing.set()
-        self.peer.close()
+        session.close()
         self._wait_for_exit(session)
         self.assertEqual(self.listener.calls, [])
+
+    def test_close_stops_session_thread(self):
+        # #707: the thread used to stay in select() on the closed socket.
+        session = self._session()
+        session.close()
+        session.join(2)
+        self.assertFalse(session.is_alive())
+        self.assertFalse(session.connected)
 
     def test_close_session_race_does_not_notify(self):
         # The server closes right after its <close-session> reply, before
