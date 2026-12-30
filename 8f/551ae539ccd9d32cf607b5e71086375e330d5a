@@ -1,0 +1,24 @@
+test/unit/test_manager.py
+  s_a3de1311d496c0::t_350ffbc6578e17 12-13
+  s_a3de1311d496c0::t_a1967f71b0b24e 466-522
+docs/source/transport.rst
+  s_a3de1311d496c0::t_29c4ede53025ae 20-70
+ncclient/manager.py
+  s_a3de1311d496c0::t_d80c6c5d95af9a 117-123,149-153,160,168,188-189,199,207,217-218,226,233,246-247,254,261,273,275-276
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8f551ae539ccd9d32cf607b5e71086375e330d5a",
+  "prompts": {},
+  "sessions": {
+    "s_a3de1311d496c0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e7f462d0-83ca-4299-bd38-d650a9ca0d3e",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Einar Nilsen-Nygaard <einarnn@gmail.com>"
+    }
+  }
+}
