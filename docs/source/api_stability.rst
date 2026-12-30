@@ -146,13 +146,18 @@ Provisional: no guarantee yet
 * The libssh transport: :func:`~ncclient.manager.connect_libssh`, ``use_libssh=True``,
   :class:`~ncclient.transport.libssh.LibSSHSession` and the ``ncclient[libssh]`` extra. It may change in any
   release, and becomes public in a 1.x minor release once it has a track record.
+* Dynamic subscriptions and YANG Push (see :ref:`yang_push`): the ``establish_subscription``,
+  ``modify_subscription``, ``delete_subscription`` and ``kill_subscription`` operations, their classes and
+  replies, IOS XE's versions of them, and the notification classes they deliver
+  (``YangPushNotification``, ``SubscriptionStateNotification`` and ``YangPushNotificationType`` in
+  ``ncclient.transport.notify``). They may change in any 0.9.x release.
 
 Private
 ^^^^^^^
 
 For example: ``Manager._session`` and the other underscore attributes (use ``Manager.session()``,
 ``Manager.device_handler`` and ``Manager.timeout``); ``ncclient.operations.util``; ``ncclient.transport.parser``
-and ``ncclient.transport.notify``; ``manager.make_device_handler``; and the threading model inside sessions.
+and ``ncclient.transport.notify`` (except the provisional notification classes); ``manager.make_device_handler``; and the threading model inside sessions.
 
 Deprecated in 0.9, removed in 1.0
 ---------------------------------

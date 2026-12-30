@@ -20,8 +20,14 @@ class IETF(object):
         'ncds':    'urn:ietf:params:xml:ns:yang:ietf-netconf-nmda',
         'ncm':     'urn:ietf:params:xml:ns:yang:ietf-netconf-monitoring',
         'ncwd':    'urn:ietf:params:xml:ns:yang:ietf-netconf-with-defaults',
-        'or':      'urn:ietf:params:xml:ns:yang:ietf-origin'
+        'or':      'urn:ietf:params:xml:ns:yang:ietf-origin',
+        'sn':      'urn:ietf:params:xml:ns:yang:ietf-subscribed-notifications',
+        'yp':      'urn:ietf:params:xml:ns:yang:ietf-yang-push'
     }
+
+    # Pre-RFC 8639 namespace of the subscribed-notifications drafts, still
+    # used by IOS XE (see ncclient.operations.third_party.iosxe.rpc)
+    event_notifications = 'urn:ietf:params:xml:ns:yang:ietf-event-notifications'
 
     # Namespaces that are not defined in a YANG module and thus do not
     # have a prefix declaration for mapping

@@ -209,6 +209,15 @@ relying on deliberately.
   - fix and behaviour change, #708: a synchronous RPC that times out is no longer kept for the life of the
     session. A reply with an unknown `message-id`, e.g. a late one, is logged and dropped; it used to raise
     `OperationError` on the session thread, which ended the session.
+  - new, provisional, #711 (if it ships in 0.9.0): YANG Push and dynamic subscriptions (RFC 8639/8641):
+    `establish_subscription` (with a callback and errback per subscription), `modify_subscription`,
+    `delete_subscription` and `kill_subscription`, and the `YangPushNotification` and
+    `SubscriptionStateNotification` that `take_notification()` now returns for those notifications (subclasses
+    of `Notification`). For users of the CiscoDevNet fork: on IOS XE (`device_params={'name': 'iosxe'}`),
+    `establish_subscription` and `delete_subscription` are the fork's pre-RFC versions, with its signatures and
+    reply attributes; validation errors are `ValueError`, not `YangPushError`. Behaviour change: those four
+    method names used to reach the catch-all RPC (`m.establish_subscription(...)` sent a raw
+    `<establish-subscription>`); they are now real operations.
 - [ ] Tag `v0.9.0rc1`, soak, then `v0.9.0`. Release by tag, never in the web UI:
       `git tag -a v0.9.0rc1 -m "ncclient 0.9.0rc1" && git push origin v0.9.0rc1` (one tag by name, never
       `--tags`), approve the `release` deployment, then replace the generated notes with

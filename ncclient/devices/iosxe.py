@@ -14,7 +14,8 @@ generic information needed for interaction with a Netconf server.
 
 from .default import DefaultDeviceHandler
 
-from ncclient.operations.third_party.iosxe.rpc import SaveConfig
+from ncclient.operations.third_party.iosxe.rpc import (
+    DeleteSubscription, EstablishSubscription, SaveConfig)
 from ncclient.xml_ import BASE_NS_1_0
 
 import logging
@@ -36,6 +37,9 @@ class IosxeDeviceHandler(DefaultDeviceHandler):
     def add_additional_operations(self):
         dict = {}
         dict["save_config"] = SaveConfig
+        # IOS XE implements the pre-RFC subscription drafts
+        dict["establish_subscription"] = EstablishSubscription
+        dict["delete_subscription"] = DeleteSubscription
         return dict
         
     def add_additional_ssh_connect_params(self, kwargs):

@@ -25,7 +25,7 @@ from ncclient.xml_ import *
 from ncclient.capabilities import Capabilities
 from ncclient.logging_ import SessionLoggerAdapter
 from ncclient.transport.errors import TransportError, SessionError, SessionCloseError
-from ncclient.transport.notify import Notification
+from ncclient.transport.notify import Notification, make_notification
 
 logger = logging.getLogger('ncclient.transport.session')
 
@@ -53,6 +53,7 @@ class Session(Thread):
         self._lock = Lock()
         self._q = Queue()
         self._notification_q = Queue()
+        self._subscriptions = _Subscriptions() # RFC 8639 subscriptions with callbacks, by id
         self._client_capabilities = capabilities
         self._server_capabilities = None # yet
         self._base = NetconfBase.BASE_10
@@ -128,7 +129,7 @@ class Session(Thread):
         def err_cb(err):
             error[0] = err
             init_event.set()
-        self.add_listener(NotificationHandler(self._notification_q))
+        self.add_listener(NotificationHandler(self._notification_q, self._subscriptions))
         listener = HelloHandler(ok_cb, err_cb)
         self.add_listener(listener)
         self.send(HelloHandler.build(self._client_capabilities, self._device_handler))
@@ -282,6 +283,7 @@ class Session(Thread):
             self._dispatch_error(e)
             self.close()
             if not expected:
+                self._subscriptions.fail_all(e)
                 self._dispatch_disconnect(e)
 
     def send(self, message):
@@ -430,14 +432,94 @@ class HelloHandler(SessionListener):
         return sid, Capabilities(capabilities)
 
 
+class _Subscription:
+
+    def __init__(self, callback, errback):
+        self.callback = callback
+        self.errback = errback
+        self.closing = False # a delete-subscription or kill-subscription is in progress
+
+
+class _Subscriptions:
+
+    """The subscriptions (:rfc:`8639`) of a session that have a callback or an
+    errback, by id. Internal: :class:`~ncclient.operations.EstablishSubscription`
+    adds them, and :class:`NotificationHandler` delivers to them on the session
+    thread."""
+
+    # Delivered to the errback rather than the callback
+    ERROR_KINDS = ('subscription-terminated', 'subscription-suspended')
+    # The subscription has ended
+    FINAL_KINDS = ('subscription-terminated', 'subscription-completed')
+
+    def __init__(self):
+        self._lock = Lock()
+        self._by_id = {}
+
+    def add(self, id, callback, errback):
+        with self._lock:
+            self._by_id[id] = _Subscription(callback, errback)
+
+    def set_closing(self, id, closing):
+        with self._lock:
+            subscription = self._by_id.get(id)
+            if subscription is not None:
+                subscription.closing = closing
+
+    def remove(self, id):
+        with self._lock:
+            self._by_id.pop(id, None)
+
+    def deliver(self, notification):
+        """Hand *notification* to its subscription's callback or errback.
+        Return False if no subscription takes it, so that it gets queued."""
+        id = getattr(notification, 'subscription_id', None)
+        if id is None:
+            return False
+        kind = notification.kind
+        with self._lock:
+            subscription = self._by_id.get(id)
+            if subscription is None:
+                return False
+            if kind in self.FINAL_KINDS:
+                del self._by_id[id]
+            if subscription.closing:
+                # The client deleted it: drop what the server still sends.
+                return True
+        handler = subscription.errback if kind in self.ERROR_KINDS else subscription.callback
+        if handler is None:
+            return False
+        try:
+            handler(notification)
+        except Exception:
+            logger.exception('error in the %s of subscription %s',
+                             'errback' if handler is subscription.errback else 'callback', id)
+        return True
+
+    def fail_all(self, err):
+        """The session ended: forget every subscription, telling the errbacks."""
+        with self._lock:
+            subscriptions = list(self._by_id.items())
+            self._by_id.clear()
+        for id, subscription in subscriptions:
+            if subscription.errback is not None and not subscription.closing:
+                try:
+                    subscription.errback(err)
+                except Exception:
+                    logger.exception('error in the errback of subscription %s', id)
+
+
 class NotificationHandler(SessionListener):
-    def __init__(self, notification_q):
+    def __init__(self, notification_q, subscriptions=None):
         self._notification_q = notification_q
+        self._subscriptions = subscriptions
 
     def callback(self, root, raw):
         tag, _ = root
         if tag == qualify('notification', NETCONF_NOTIFICATION_NS):
-            self._notification_q.put(Notification(raw))
+            notification = make_notification(raw)
+            if self._subscriptions is None or not self._subscriptions.deliver(notification):
+                self._notification_q.put(notification)
 
     def errback(self, _):
         pass

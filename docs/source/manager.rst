@@ -122,6 +122,23 @@ Presence of capabilities is verified to the extent possible, and you can expect 
 
        `create_subscription` is mapped to :class:`~ncclient.operations.CreateSubscription`
 
+    .. method:: establish_subscription(callback=None, errback=None, *, datastore=None, stream=None, filter=None, period=None, dampening_period=None, sync_on_start=None, replay_start_time=None, stop_time=None)
+
+       `establish_subscription` is mapped to :class:`~ncclient.operations.EstablishSubscription`
+       (provisional; see :ref:`yang_push`)
+
+    .. method:: modify_subscription(id, *, datastore=None, filter=None, period=None, dampening_period=None, stop_time=None)
+
+       `modify_subscription` is mapped to :class:`~ncclient.operations.ModifySubscription` (provisional)
+
+    .. method:: delete_subscription(id)
+
+       `delete_subscription` is mapped to :class:`~ncclient.operations.DeleteSubscription` (provisional)
+
+    .. method:: kill_subscription(id)
+
+       `kill_subscription` is mapped to :class:`~ncclient.operations.KillSubscription` (provisional)
+
     .. method:: reboot_machine()
 
        `reboot_machine` is mapped to :class:`~ncclient.operations.RebootMachine`
