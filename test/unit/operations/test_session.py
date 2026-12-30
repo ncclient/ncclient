@@ -27,6 +27,8 @@ class TestSession(unittest.TestCase):
             self.device_handler,
             raise_mode=RaiseMode.ALL)
         obj.request()
+        # The session thread must treat the server's close as expected (#612).
+        self.assertTrue(session._close_requested)
         node = new_ele("close-session")
         xml = ElementTree.tostring(node)
         call = mock_request.call_args_list[0][0][0]

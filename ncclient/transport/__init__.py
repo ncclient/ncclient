@@ -17,7 +17,7 @@
 import sys
 from importlib.metadata import metadata, PackageNotFoundError
 
-from ncclient.transport.session import Session, SessionListener, HelloHandler, NetconfBase
+from ncclient.transport.session import Session, SessionListener, SessionDisconnectListener, HelloHandler, NetconfBase
 from ncclient.transport.errors import *
 
 
@@ -44,6 +44,7 @@ def __getattr__(name):
 __all__ = [
     'Session',
     'SessionListener',
+    'SessionDisconnectListener',
     'HelloHandler',
     'TransportError',
     'SessionError',

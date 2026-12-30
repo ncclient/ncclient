@@ -24,6 +24,9 @@ class CloseSession(RPC):
 
     def request(self):
         "Request graceful termination of the NETCONF session, and also close the transport."
+        # The server closes the transport after its reply, maybe before
+        # close() below runs: tell the session thread that this is expected.
+        self.session._close_requested = True
         try:
             return self._request(new_ele("close-session"))
         finally:

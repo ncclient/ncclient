@@ -58,6 +58,9 @@ class Session(Thread):
         self._base = NetconfBase.BASE_10
         self._id = None # session-id
         self._connected = False # to be set/cleared by subclass implementation
+        self._disconnect_listener = None # a SessionDisconnectListener, see _dispatch_disconnect()
+        self._established = False # set when the server's <hello> arrives
+        self._close_requested = False # set by <close-session> before it is sent
         self.logger = SessionLoggerAdapter(logger, {'session': self})
         self.logger.debug('%r created: client_capabilities=%r',
                           self, self._client_capabilities)
@@ -94,6 +97,18 @@ class Session(Thread):
             except Exception as e:
                 self.logger.warning('error dispatching to %r: %r', l, e)
 
+    def _dispatch_disconnect(self, err):
+        """Notify the disconnect listener, if any, that an established
+        session ended unexpectedly with *err*."""
+        listener = self._disconnect_listener
+        if listener is None or not self._established:
+            return
+        self.logger.debug('dispatching disconnect to %r', listener)
+        try:
+            listener.callback(err)
+        except Exception as e:
+            self.logger.warning('error dispatching disconnect to %r: %r', listener, e)
+
     def _post_connect(self, timeout=60):
         "Greeting stuff"
         if timeout is None:
@@ -102,8 +117,11 @@ class Session(Thread):
             timeout = 60
         init_event = Event()
         error = [None] # so that err_cb can bind error[0]. just how it is.
+        self._established = False
+        self._close_requested = False
         # callbacks
         def ok_cb(id, capabilities):
+            self._established = True
             self._id = id
             self._server_capabilities = capabilities
             init_event.set()
@@ -258,8 +276,13 @@ class Session(Thread):
                         raise SessionCloseError(self._buffer.getvalue())
         except Exception as e:
             self.logger.debug("Broke out of main loop, error=%r", e)
+            # Decide before close(), which sets _closing itself. After
+            # <close-session> the server may close before close() is called.
+            expected = self._closing.is_set() or self._close_requested
             self._dispatch_error(e)
             self.close()
+            if not expected:
+                self._dispatch_disconnect(e)
 
     def send(self, message):
         """Send the supplied *message* (xml string) to NETCONF server."""
@@ -320,6 +343,39 @@ class SessionListener:
     def errback(self, ex):
         """Called when an error occurs.
 
+        :type ex: :exc:`Exception`
+        """
+        raise NotImplementedError
+
+
+class SessionDisconnectListener:
+
+    """Base class for listeners notified when an established NETCONF session
+    is closed unexpectedly, e.g. by the server or by a network failure.
+    Pass an instance as *disconnect_listener* to
+    :func:`~ncclient.manager.connect` or one of the other connect functions.
+
+    A network failure is only seen when a read or write fails, so on a
+    session that is mostly idle, enable keepalives, e.g. on SSH with
+    ``m.session().transport.set_keepalive(30)``.
+
+    It is not notified when the client closes the session, e.g. with
+    ``close_session()``, ``force_close()`` or on leaving a ``with`` block,
+    nor when the session fails before the server's ``<hello>``, since
+    ``connect()`` raises then.
+
+    .. note::
+        :meth:`callback` runs on the session thread, after the session has
+        been closed. Keep it short, e.g. put an event on a queue for the
+        application to act on, and do not reconnect from it.
+    """
+
+    def callback(self, ex):
+        """Called once when the session is closed unexpectedly. By then
+        pending RPCs have failed with *ex* and ``connected`` is ``False``.
+
+        :param ex: the exception that ended the session, typically
+            :exc:`~ncclient.transport.errors.SessionCloseError`
         :type ex: :exc:`Exception`
         """
         raise NotImplementedError

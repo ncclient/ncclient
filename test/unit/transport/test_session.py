@@ -1,3 +1,6 @@
+import socket
+import sys
+import threading
 import unittest
 try:
     from unittest.mock import patch  # Python 3.4 and later
@@ -5,6 +8,7 @@ except ImportError:
     from mock import patch
 from ncclient.transport.session import *
 from ncclient.transport.session import NetconfBase
+from ncclient.transport.errors import SessionCloseError
 from ncclient.devices.junos import JunosDeviceHandler
 try:
     from Queue import Queue, Empty
@@ -308,3 +312,120 @@ class TestSession(unittest.TestCase):
                          'Test object')
         self.assertEqual(obj.take_notification(block=False, timeout=None),
                          None)
+
+
+SERVER_HELLO_10 = (
+    b'<?xml version="1.0" encoding="UTF-8"?>'
+    b'<hello xmlns="urn:ietf:params:xml:ns:netconf:base:1.0"><capabilities>'
+    b'<capability>urn:ietf:params:netconf:base:1.0</capability>'
+    b'</capabilities><session-id>4</session-id></hello>]]>]]>')
+
+
+class RecordingDisconnectListener(SessionDisconnectListener):
+
+    def __init__(self, session=None):
+        self.session = session
+        self.calls = []  # (exception, session.connected at callback time)
+        self.called = threading.Event()
+
+    def callback(self, ex):
+        self.calls.append((ex, self.session.connected if self.session else None))
+        self.called.set()
+
+
+@unittest.skipIf(sys.platform == 'win32', "no Unix domain sockets")
+class TestSessionDisconnectListener(unittest.TestCase):
+    """The disconnect listener (#612), driven by a real session loop over a
+    socket pair."""
+
+    def _session(self, hello=True):
+        from ncclient.transport.unixSocket import UnixSocketSession
+        session = UnixSocketSession(JunosDeviceHandler({'name': 'junos'}))
+        session._socket, self.peer = socket.socketpair()
+        self.addCleanup(self.peer.close)
+        session._connected = True
+        self.listener = RecordingDisconnectListener(session)
+        session._disconnect_listener = self.listener
+        if hello:
+            self.peer.sendall(SERVER_HELLO_10)
+            session._post_connect(timeout=5)
+        self.addCleanup(session.close)
+        return session
+
+    def _wait_for_exit(self, session):
+        session.join(5)
+        self.assertFalse(session.is_alive())
+
+    def test_server_close_notifies_listener(self):
+        session = self._session()
+        errors = []
+        session.add_listener(type('L', (SessionListener,), {
+            'callback': lambda self, root, raw: None,
+            'errback': lambda self, ex: errors.append(ex)})())
+        self.peer.close()
+        self._wait_for_exit(session)
+        self.assertEqual(len(self.listener.calls), 1)
+        ex, connected = self.listener.calls[0]
+        self.assertIsInstance(ex, SessionCloseError)
+        self.assertFalse(connected)  # closed before the callback
+        self.assertEqual(errors, [ex])  # pending RPCs failed first
+
+    def test_client_close_does_not_notify(self):
+        # close() was called (it sets _closing), then the connection ends.
+        # UnixSocketSession.close() itself doesn't wake the session thread.
+        session = self._session()
+        session._closing.set()
+        self.peer.close()
+        self._wait_for_exit(session)
+        self.assertEqual(self.listener.calls, [])
+
+    def test_close_session_race_does_not_notify(self):
+        # The server closes right after its <close-session> reply, before
+        # CloseSession.request() calls close().
+        session = self._session()
+        session._close_requested = True
+        self.peer.close()
+        self._wait_for_exit(session)
+        self.assertEqual(self.listener.calls, [])
+
+    def test_error_after_close_requested_does_not_notify(self):
+        # A read error, rather than EOF, after <close-session> was sent.
+        session = self._session()
+        session._close_requested = True
+        with patch.object(session, '_transport_read', side_effect=ConnectionResetError):
+            self.peer.sendall(b'x')  # wake the loop
+            self._wait_for_exit(session)
+        self.assertEqual(self.listener.calls, [])
+
+    def test_failure_before_hello_does_not_notify(self):
+        session = self._session(hello=False)
+        self.peer.close()
+        self.assertRaises(Exception, session._post_connect, timeout=5)
+        self._wait_for_exit(session)
+        self.assertEqual(self.listener.calls, [])
+
+    def test_new_session_resets_close_requested(self):
+        session = self._session(hello=False)
+        session._close_requested = True
+        self.peer.sendall(SERVER_HELLO_10)
+        session._post_connect(timeout=5)
+        self.assertFalse(session._close_requested)
+        self.assertTrue(session._established)
+
+    def test_listener_exception_is_logged(self):
+        session = self._session()
+        self.listener.callback = lambda ex: 1 / 0
+        with self.assertLogs('ncclient.transport.unix', 'WARNING') as logs:
+            self.peer.close()
+            self._wait_for_exit(session)
+        self.assertIn('error dispatching disconnect', logs.output[0])
+
+    def test_no_listener(self):
+        session = self._session()
+        session._disconnect_listener = None
+        self.peer.close()
+        self._wait_for_exit(session)
+        self.assertFalse(session.connected)
+
+    def test_base_callback_not_implemented(self):
+        self.assertRaises(NotImplementedError, SessionDisconnectListener().callback, None)
