@@ -110,8 +110,11 @@ qualify = lambda tag, ns=BASE_NS_1_0: tag if ns is None else "{%s}%s" % (ns, tag
 def to_xml(ele, encoding="UTF-8", pretty_print=False):
     "Convert and return the XML for an *ele* (:class:`~xml.etree.ElementTree.Element`) with specified *encoding*."
     xml = etree.tostring(ele, encoding=encoding, pretty_print=pretty_print)
-    return xml.decode('UTF-8') if xml.startswith(b'<?xml') \
-        else '<?xml version="1.0" encoding="%s"?>%s' % (encoding, xml.decode('UTF-8'))
+    # Decode with the requested encoding: the serialized bytes are in
+    # that encoding, so assuming UTF-8 raises for e.g. ISO-8859-1 text.
+    text = xml if isinstance(xml, str) else xml.decode(encoding or 'UTF-8')
+    return text if text.startswith('<?xml') \
+        else '<?xml version="1.0" encoding="%s"?>%s' % (encoding, text)
 
 
 def to_ele(x, huge_tree=False):

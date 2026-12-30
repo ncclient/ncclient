@@ -259,3 +259,10 @@ class TestXML(unittest.TestCase):
         child = ele[2]
         self.assertEqual(child.tag, "{urn:new}child")
         self.assertEqual(child.attrib, {"{urn:new}attr": "1"})
+
+    def test_to_xml_non_utf8_encoding(self):
+        ele = new_ele("description")
+        ele.text = "café"
+        result = to_xml(ele, encoding="ISO-8859-1")
+        self.assertIn("ISO-8859-1", result)
+        self.assertIn("café", result)
