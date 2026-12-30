@@ -1,0 +1,26 @@
+ncclient/manager.py
+  s_a3de1311d496c0::t_935943cfe818a7 395-399
+docs/source/extending.rst
+  s_a3de1311d496c0::t_935943cfe818a7 102-104,113-116
+  s_a3de1311d496c0::t_c9665ecf96be9a 4,6-10,12-101,105-112,117-167
+docs/source/manager.rst
+  s_a3de1311d496c0::t_935943cfe818a7 133-134
+PREPARE_FOR_1_0_0.md
+  s_a3de1311d496c0::t_11100f810a2cf6 138,140-142
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b3db593a901b68306c6f9eb01eaa53074160846b",
+  "prompts": {},
+  "sessions": {
+    "s_a3de1311d496c0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e7f462d0-83ca-4299-bd38-d650a9ca0d3e",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Einar Nilsen-Nygaard <einarnn@gmail.com>"
+    }
+  }
+}
