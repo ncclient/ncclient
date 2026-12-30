@@ -1,0 +1,21 @@
+README.md
+  s_a3de1311d496c0::t_91ac6d25dee2f3 49,53-58
+PREPARE_FOR_1_0_0.md
+  s_a3de1311d496c0::t_f58f8589d138c8 133-135
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "995e02c24cc1e074a2dbc2376bcb925d428c7647",
+  "prompts": {},
+  "sessions": {
+    "s_a3de1311d496c0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e7f462d0-83ca-4299-bd38-d650a9ca0d3e",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Einar Nilsen-Nygaard <einarnn@gmail.com>"
+    }
+  }
+}
