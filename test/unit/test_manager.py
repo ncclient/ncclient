@@ -34,6 +34,27 @@ class TestManager(unittest.TestCase):
         manager.connect(host='host')
         mock_ssh.assert_called_once_with(host='host')
 
+    @patch('ncclient.manager.connect_ssh')
+    def test_connect_positional_host(self, mock_ssh):
+        # #715: used to return None
+        self.assertIs(manager.connect('host', 830, username='u'), mock_ssh.return_value)
+        mock_ssh.assert_called_once_with('host', 830, username='u')
+
+    @patch('ncclient.manager.connect_libssh')
+    def test_connect_positional_host_libssh(self, mock_libssh):
+        manager.connect('host', use_libssh=True, username='u')
+        mock_libssh.assert_called_once_with('host', username='u')
+
+    @patch('ncclient.manager.connect_ioproc')
+    def test_connect_positional_host_ioproc(self, mock_ioproc):
+        manager.connect('localhost', device_params={'name': 'junos', 'local': True})
+        mock_ioproc.assert_called_once_with('localhost',
+                                            device_params={'name': 'junos', 'local': True})
+
+    def test_connect_without_host_raises(self):
+        # Used to return None; SSHSession.connect() needs a host
+        self.assertRaises(TypeError, manager.connect, username='u')
+
     @patch('ncclient.transport.SSHSession.load_known_hosts')
     @patch('ncclient.transport.SSHSession.connect')
     def test_connect_ssh1(self, mock_ssh, mock_load_known_hosts):
