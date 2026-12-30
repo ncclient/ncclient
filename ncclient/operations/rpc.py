@@ -15,7 +15,8 @@
 from threading import Event, Lock, RLock
 from uuid import uuid4
 
-from ncclient.xml_ import *
+from lxml import etree
+from ncclient.xml_ import NCElement, new_ele, qualify, to_ele, to_xml, validated_element
 from ncclient.logging_ import SessionLoggerAdapter
 from ncclient.transport import SessionListener
 from ncclient.operations import util

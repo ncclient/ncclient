@@ -14,7 +14,7 @@
 
 'Power-control operations'
 
-from ncclient.xml_ import *
+from ncclient.xml_ import new_ele, qualify
 
 from ncclient.operations.rpc import RPC
 

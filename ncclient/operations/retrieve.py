@@ -20,7 +20,8 @@ from ncclient.namespaces import IETF
 from ncclient.operations.errors import OperationError
 from ncclient.operations.rpc import RPC, RPCReply
 
-from ncclient.xml_ import *
+from ncclient.xml_ import (
+    NETCONF_MONITORING_NS, NETCONF_WITH_DEFAULTS_NS, new_ele, qualify, sub_ele_ns, to_xml)
 from lxml import etree
 
 from ncclient.operations import util

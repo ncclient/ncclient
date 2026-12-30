@@ -20,7 +20,7 @@ from lxml import etree
 
 from ncclient.operations.rpc import RPC, RPCReply
 
-from ncclient.xml_ import *
+from ncclient.xml_ import NETCONF_NOTIFICATION_NS, new_ele_ns, qualify, sub_ele_ns, to_ele
 
 from ncclient.operations import util
 from ncclient._types import Datastore

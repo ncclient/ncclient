@@ -1,5 +1,5 @@
 from lxml import etree
-from ncclient.xml_ import *
+from ncclient.xml_ import BASE_NS_1_0, new_ele, qualify, sub_ele, validated_element
 from ncclient.operations.rpc import RPC
 
 

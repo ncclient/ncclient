@@ -236,6 +236,11 @@ relying on deliberately.
     reply attributes; validation errors are `ValueError`, not `YangPushError`. Behaviour change: those four
     method names used to reach the catch-all RPC (`m.establish_subscription(...)` sent a raw
     `<establish-subscription>`); they are now real operations.
+  - behaviour change: ncclient's modules import what they use from `ncclient.xml_` by name instead of with
+    `import *`, so `ncclient.operations.rpc`, `.edit`, `.retrieve` and the other operation modules,
+    `ncclient.transport.session`, the vendor `rpc` modules and the H3C and Huawei device modules no longer
+    re-export `ncclient.xml_`'s names (`from ncclient.operations.rpc import *` no longer brings in `sub_ele`).
+    Import them from `ncclient.xml_`. `ncclient.manager` still re-exports them until 1.0.
 - [ ] Tag `v0.9.0rc1`, soak, then `v0.9.0`. Release by tag, never in the web UI:
       `git tag -a v0.9.0rc1 -m "ncclient 0.9.0rc1" && git push origin v0.9.0rc1` (one tag by name, never
       `--tags`), approve the `release` deployment, then replace the generated notes with
@@ -253,8 +258,9 @@ Give users time on 0.9.0's warnings before starting this phase; how long is the 
 - [ ] Remove `Manager.scp()` and `Session.scp()`.
 - [ ] Remove `CsrDeviceHandler` and the `csr` device name.
 - [ ] Add `__all__` to `manager`, `xml_`, `capabilities`, `devices` and `transport.errors` per `PUBLIC_API_DRAFT.md`
-      §2. This narrows `import *`, which is why it waits for 1.0. Replace ncclient's own 18
-      `from ncclient.xml_ import *` with explicit imports first.
+      §2. This narrows `import *`, which is why it waits for 1.0. ncclient's own `from ncclient.xml_ import *`
+      lines are already explicit imports, except `manager`'s compatibility re-export, which goes with its
+      `__all__`.
 - [ ] Set dependency floors that are actually tested (`lxml>=3.3.0` is a 2014 release nothing tests), and add a
       CI job that installs the minimum versions.
 - [ ] Update `test/unit/test_public_api.py`: `__all__` assertions for the new lists, keyword-only signatures,

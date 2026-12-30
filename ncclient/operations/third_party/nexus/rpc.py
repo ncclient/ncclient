@@ -1,6 +1,6 @@
 from lxml import etree
 
-from ncclient.xml_ import *
+from ncclient.xml_ import NXOS_1_0, qualify
 from ncclient.operations.rpc import RPC
 
 class ExecCommand(RPC):

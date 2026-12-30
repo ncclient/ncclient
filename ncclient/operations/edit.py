@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-from ncclient.xml_ import *
+from ncclient.xml_ import new_ele, qualify, sub_ele, validated_element
 
 from ncclient.operations.rpc import RPC
 

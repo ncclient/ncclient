@@ -1,6 +1,7 @@
 import unittest
 from xml.etree import ElementTree
 from ncclient.operations.util import *
+from ncclient.xml_ import new_ele_nsmap
 try:
     from unittest.mock import MagicMock  # Python 3.4 and later
 except ImportError:
