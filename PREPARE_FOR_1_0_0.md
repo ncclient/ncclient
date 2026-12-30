@@ -192,7 +192,7 @@ relying on deliberately.
 
 - [ ] Release notes covering: #593 shim, `TransportPermissionError`, the positional-`connect()` warning, the
       `scp()`/`csr` deprecations, the behaviour fixes in 1.4, the Python 3.11 floor, and the planned 1.0 removals.
-      Also:
+      Drafted in `notes.md`, which also covers #705; to be edited by the maintainer before tagging. Also:
   - new: `get_data()` / `GetDataReply` (RFC 8526, #698);
   - behaviour change, #699: a combined `RPCError` (several `<rpc-error>`s) reports `severity == 'warning'` when
     every error is a warning, and its `type`, `tag`, `app_tag`, `path` and `info` are `None` instead of raising
