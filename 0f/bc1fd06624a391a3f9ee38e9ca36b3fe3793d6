@@ -1,0 +1,19 @@
+PREPARE_FOR_1_0_0.md
+  s_a3de1311d496c0::t_17e978bd14d94e 163-164
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0fbc1fd06624a391a3f9ee38e9ca36b3fe3793d6",
+  "prompts": {},
+  "sessions": {
+    "s_a3de1311d496c0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e7f462d0-83ca-4299-bd38-d650a9ca0d3e",
+        "model": "unknown"
+      },
+      "human_author": "Einar Nilsen-Nygaard <einarnn@gmail.com>"
+    }
+  }
+}
