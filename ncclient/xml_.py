@@ -293,8 +293,9 @@ def replace_namespace(root, old_ns, new_ns):
     :return:
     """
     for elem in root.getiterator():
-        # Comments don't have a namespace
-        if elem.tag is not etree.Comment:
+        # Comments and processing instructions don't have a namespace;
+        # their tag is a factory function, not a string
+        if isinstance(elem.tag, str):
             # handle tag
             qtag = etree.QName(elem)
             if qtag.namespace == old_ns:
