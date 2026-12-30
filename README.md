@@ -5,7 +5,7 @@
 [![Documentation Status](https://readthedocs.org/projects/ncclient/badge/?version=latest)](https://readthedocs.org/projects/ncclient/?badge=latest)
 
 > [!NOTE]
-> **`v0.9.0rc1` is out for testing.** It's the release candidate for 0.9.0, the release that prepares for 1.0. Install it with `pip install ncclient==0.9.0rc1` (`--pre` would also install pre-releases of lxml and paramiko), read the [release notes](https://github.com/ncclient/ncclient/releases/tag/v0.9.0rc1), and please report problems as issues. The plan for 1.0 is in [PREPARE_FOR_1_0_0.md](https://github.com/ncclient/ncclient/blob/master/PREPARE_FOR_1_0_0.md).
+> **`v0.9.0rc2` is out for testing.** It's the release candidate for 0.9.0, the release that prepares for 1.0. Install it with `pip install ncclient==0.9.0rc2` (`--pre` would also install pre-releases of lxml and paramiko), read the [release notes](https://github.com/ncclient/ncclient/releases/tag/v0.9.0rc2), and please report problems as issues. The plan for 1.0 is in [PREPARE_FOR_1_0_0.md](https://github.com/ncclient/ncclient/blob/master/PREPARE_FOR_1_0_0.md).
 
 ncclient is a Python library that facilitates client-side scripting
 and application development around the NETCONF protocol. `ncclient` was
