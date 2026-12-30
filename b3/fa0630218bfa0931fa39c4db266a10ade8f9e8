@@ -1,0 +1,21 @@
+ncclient/xml_.py
+  s_a3de1311d496c0::t_f06e0f22435702 32-35,113-119,121-127,141,273-277
+test/unit/test_xml_.py
+  s_a3de1311d496c0::t_60167c5c6178c2 262-305
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b3fa0630218bfa0931fa39c4db266a10ade8f9e8",
+  "prompts": {},
+  "sessions": {
+    "s_a3de1311d496c0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e7f462d0-83ca-4299-bd38-d650a9ca0d3e",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Einar Nilsen-Nygaard <einarnn@gmail.com>"
+    }
+  }
+}
