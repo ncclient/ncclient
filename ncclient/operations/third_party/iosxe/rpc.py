@@ -127,3 +127,11 @@ class DeleteSubscription(subscribe.DeleteSubscription):
         root = to_ele(raw)
         return (root.find(qualify("ok")) is not None
                 or _result_ok(root.findtext(qualify("subscription-result", _EVN))))
+
+    def deliver_reply(self, raw):
+        # IOS XE sends nothing more for a deleted subscription, not even
+        # subscription-terminated, and its updates arrive before this reply:
+        # forget it now rather than keep it closing.
+        if self._succeeded(raw):
+            self._session._subscriptions.remove(self._subscription_id)
+        super().deliver_reply(raw)

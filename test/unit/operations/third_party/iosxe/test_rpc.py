@@ -116,10 +116,15 @@ class TestSubscriptions(unittest.TestCase):
         self.assertTrue(subscription.closing)
         op.deliver_reply(DELETED)
         self.assertEqual(op.reply.subscription_result, "notif-bis:ok")
-        self.assertTrue(subscription.closing)
+        # IOS XE sends no subscription-terminated: forgotten at once
+        self.assertEqual(self.session._subscriptions._by_id, {})
+
+    def test_delete_ok(self):
         # <ok/> also counts as success
+        self.session._subscriptions.add(7, MagicMock(), None)
+        op, _ = self.sent(DeleteSubscription, 7)
         op.deliver_reply(reply("<ok/>"))
-        self.assertTrue(subscription.closing)
+        self.assertEqual(self.session._subscriptions._by_id, {})
 
     def test_delete_failed(self):
         self.session._subscriptions.add(7, MagicMock(), None)

@@ -466,6 +466,10 @@ class _Subscriptions:
             if subscription is not None:
                 subscription.closing = closing
 
+    def remove(self, id):
+        with self._lock:
+            self._by_id.pop(id, None)
+
     def deliver(self, notification):
         """Hand *notification* to its subscription's callback or errback.
         Return False if no subscription takes it, so that it gets queued."""
