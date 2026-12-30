@@ -104,6 +104,23 @@ class TestTLS(unittest.TestCase):
             session.connect(host=HOST, certfile=CERTFILE_WO_KEY,
                             protocol=tls_proto)
 
+    def test_connect_tls_protocol_is_required(self):
+        session = TLSSession(MagicMock())
+        with self.assertRaisesRegex(TLSError, 'Missing TLS protocol'):
+            session.connect(host=HOST, certfile=CERTFILE_WITH_KEY)
+
+    def test_connect_tls_certfile_not_found(self):
+        session = TLSSession(MagicMock())
+        with self.assertRaisesRegex(TLSError, 'pair not found'):
+            session.connect(host=HOST, certfile='-', protocol=tls_proto)
+
+    def test_connect_tls_bad_ca_file(self):
+        session = TLSSession(MagicMock())
+        with self.assertRaisesRegex(TLSError, 'Bad Certification Authority file'):
+            # A private key, not a certificate.
+            session.connect(host=HOST, certfile=CERTFILE_WITH_KEY,
+                            ca_certs=KEYFILE, protocol=tls_proto)
+
     def test_connect_tls_missing_ca_file(self):
         session = TLSSession(MagicMock())
         with self.assertRaises(TLSError):
