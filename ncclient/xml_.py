@@ -29,8 +29,10 @@ from lxml import etree
 from ncclient import NCClientError
 from ncclient.namespaces import IETF
 
-parser = etree.XMLParser(recover=False)
-huge_parser = etree.XMLParser(recover=False, huge_tree=True)
+# ncclient parses a str by encoding it as UTF-8, so the parsers are told so: an
+# encoding declaration in the str is stale, and must not override it (#718).
+parser = etree.XMLParser(recover=False, encoding='UTF-8')
+huge_parser = etree.XMLParser(recover=False, huge_tree=True, encoding='UTF-8')
 
 
 def _get_parser(huge_tree=False):
@@ -108,10 +110,21 @@ qualify = lambda tag, ns=BASE_NS_1_0: tag if ns is None else "{%s}%s" % (ns, tag
 
 
 def to_xml(ele, encoding="UTF-8", pretty_print=False):
-    "Convert and return the XML for an *ele* (:class:`~xml.etree.ElementTree.Element`) with specified *encoding*."
+    """Convert and return the XML for an *ele* (:class:`~xml.etree.ElementTree.Element`) as a
+    string, starting with an XML declaration that names *encoding*.
+
+    A string has no encoding of its own: the declaration describes the bytes you get by encoding
+    it with *encoding* yourself. ncclient sends and parses strings as UTF-8, whatever their
+    declaration says. ``None`` (ASCII, with character references) and ``"unicode"`` give a
+    declaration without an encoding."""
     xml = etree.tostring(ele, encoding=encoding, pretty_print=pretty_print)
-    return xml.decode('UTF-8') if xml.startswith(b'<?xml') \
-        else '<?xml version="1.0" encoding="%s"?>%s' % (encoding, xml.decode('UTF-8'))
+    if isinstance(xml, bytes):
+        # The bytes are in the requested encoding (ASCII for None), not necessarily UTF-8 (#717)
+        xml = xml.decode(encoding or 'ASCII')
+        declared = '' if encoding is None else ' encoding="%s"' % encoding
+    else:
+        declared = ''  # encoding="unicode": lxml returned a str
+    return xml if xml.startswith('<?xml') else '<?xml version="1.0"%s?>%s' % (declared, xml)
 
 
 def to_ele(x, huge_tree=False):
@@ -125,7 +138,7 @@ def to_ele(x, huge_tree=False):
 def parse_root(raw):
     "Efficiently parses the root element of a *raw* XML document, returning a tuple of its qualified name and attribute dictionary."
     fp = BytesIO(raw.encode('UTF-8'))
-    for event, element in etree.iterparse(fp, events=('start',)):
+    for event, element in etree.iterparse(fp, events=('start',), encoding='UTF-8'):
         return (element.tag, element.attrib)
 
 def validated_element(x, tags=None, attrs=None):
@@ -257,9 +270,11 @@ class NCElement:
         self.__parser = etree.XMLParser(remove_blank_text=True, huge_tree=self.__huge_tree)
         self.__xslt_doc = etree.parse(io.BytesIO(self.__xslt), self.__parser)
         self.__transform = etree.XSLT(self.__xslt_doc)
-        self.__root = etree.fromstring(str(self.__transform(etree.parse(StringIO(str(rpc_reply)),
-                                                                        parser=self.__parser))),
-                                       parser=self.__parser)
+        # As bytes: lxml rejects a str that has an encoding declaration (#718)
+        reply_parser = etree.XMLParser(remove_blank_text=True, huge_tree=self.__huge_tree,
+                                       encoding='UTF-8')
+        reply = etree.parse(io.BytesIO(str(rpc_reply).encode('UTF-8')), parser=reply_parser)
+        self.__root = etree.fromstring(str(self.__transform(reply)), parser=self.__parser)
         return self.__root
 
 def parent_ns(node):

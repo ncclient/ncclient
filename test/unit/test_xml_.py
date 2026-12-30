@@ -259,3 +259,47 @@ class TestXML(unittest.TestCase):
         child = ele[2]
         self.assertEqual(child.tag, "{urn:new}child")
         self.assertEqual(child.attrib, {"{urn:new}attr": "1"})
+
+
+class TestEncodings(unittest.TestCase):
+    """A str has no encoding: its XML declaration must not change how ncclient
+    parses it, and to_xml() must work for any encoding (#717, #718)."""
+
+    def setUp(self):
+        self.ele = new_ele("description")
+        self.ele.text = "café"
+
+    def test_to_xml_default_unchanged(self):
+        self.assertEqual(to_xml(self.ele),
+                         '<?xml version="1.0" encoding="UTF-8"?><nc:description '
+                         'xmlns:nc="urn:ietf:params:xml:ns:netconf:base:1.0">café</nc:description>')
+
+    def test_to_xml_other_encodings(self):
+        for encoding in ("ISO-8859-1", "utf-16", "US-ASCII", None, "unicode"):
+            with self.subTest(encoding=encoding):
+                xml = to_xml(self.ele, encoding=encoding)
+                self.assertTrue(xml.startswith("<?xml"), xml)
+                self.assertNotIn("None", xml)
+                self.assertNotIn('encoding="unicode"', xml)
+                # ncclient parses its own output back correctly...
+                self.assertEqual(to_ele(xml).text, "café")
+                # ...and the declaration is true of the bytes in that encoding
+                if encoding not in (None, "unicode", "US-ASCII"):
+                    self.assertEqual(etree.fromstring(xml.encode(encoding)).text, "café")
+
+    def test_to_ele_ignores_stale_declaration(self):
+        for declared in ("ISO-8859-1", "utf-16", "UTF-8"):
+            with self.subTest(declared=declared):
+                xml = '<?xml version="1.0" encoding="%s"?><a>café</a>' % declared
+                self.assertEqual(to_ele(xml).text, "café")
+                self.assertEqual(to_ele(xml, huge_tree=True).text, "café")
+                self.assertEqual(parse_root(xml), ("a", {}))
+
+    def test_ncelement_reply_with_declaration(self):
+        # The Junos transform used to raise ValueError for any XML declaration
+        transform_reply = manager.make_device_handler({'name': 'junos'}).transform_reply()
+        for declared in ("UTF-8", "ISO-8859-1"):
+            with self.subTest(declared=declared):
+                reply = ('<?xml version="1.0" encoding="%s"?><rpc-reply xmlns="%s" message-id="1">'
+                         '<data><a>café</a></data></rpc-reply>' % (declared, BASE_NS_1_0))
+                self.assertEqual(NCElement(reply, transform_reply).xpath("//a")[0].text, "café")

@@ -231,6 +231,21 @@ class DefaultDeviceHandler:
         return {}
 
 
+    def decode_message(self, data):
+        """Decode *data*, the bytes of one received message (the hello, a
+        reply or a notification), into a str.
+
+        RFC 6241 requires UTF-8, which is what this does. Override it for a
+        device that sends something else, e.g. ISO-8859-1, or invalid UTF-8 in
+        free text; the result is parsed as is, whatever its XML declaration
+        says. Raise, e.g. :exc:`UnicodeDecodeError`, to reject the message: it
+        then fails the RPC it answers, with that exception (before the
+        server's hello, it ends the session). Only encodings that keep ASCII
+        as ASCII can work: messages are framed on their bytes, before this is
+        called. Not used by the Junos SAX parser for filtered replies.
+        """
+        return data.decode('UTF-8')
+
     def handle_raw_dispatch(self, raw):
         return False
 

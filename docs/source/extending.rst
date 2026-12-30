@@ -110,12 +110,52 @@ Hook                                               Purpose
                                                    returned as :class:`~ncclient.xml_.NCElement`
 ``transform_edit_config(node)``                    Rewrites the ``<edit-config>`` element before it's sent
 ``reply_parsing_error_transform(reply_cls)``       A function that repairs a reply root that failed to parse
+``decode_message(data)``                           Decodes a received message's bytes; UTF-8 by default (see
+                                                   :ref:`decoding_messages`)
 ``handle_raw_dispatch(raw)``                       Repairs a received message that fails to parse: returns fixed
-                                                   text, an exception to report, or ``False`` to drop it
+                                                   text, an exception to report to every pending RPC, or
+                                                   ``False``: the RPC the message answers then fails with the
+                                                   parse error
 ``handle_connection_exceptions(sshsession)``       Called when the server rejects the SSH subsystem request; return
                                                    ``True`` if handled, ``False`` to try the next subsystem name
 ``get_xml_parser(session)``                        The parser for incoming messages
 =================================================  ===============================================================
+
+.. _decoding_messages:
+
+Devices that don't send UTF-8
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+NETCONF messages must be UTF-8 (:rfc:`6241` section 3). A received message that isn't, or that isn't well-formed
+XML, fails only the RPC it answers, with :exc:`UnicodeDecodeError` or lxml's :exc:`~lxml.etree.XMLSyntaxError`;
+the session carries on. For a device that sends something else, override ``decode_message()``, which turns each
+message's bytes into a ``str``. For example, to accept ISO-8859-1 where the device declares it:
+
+.. code-block:: python
+
+    import codecs
+    import re
+
+    from ncclient import manager
+    from ncclient.devices.default import DefaultDeviceHandler
+
+    DECLARED = re.compile(rb'\s*<\?xml\s[^>]*?encoding\s*=\s*["\']([A-Za-z][\w.-]*)["\']')
+
+    class Latin1DeviceHandler(DefaultDeviceHandler):
+
+        def decode_message(self, data):
+            match = DECLARED.match(data)
+            if match and codecs.lookup(match.group(1).decode()).name == "iso8859-1":
+                return data.decode("iso8859-1")
+            return super().decode_message(data)  # strict UTF-8
+
+    m = manager.connect(host="router", username="admin", password="admin",
+                        device_params={"handler": Latin1DeviceHandler})
+
+Other choices: ``data.decode("UTF-8", errors="replace")`` for a device that puts invalid bytes in free text such
+as interface descriptions, or stripping control characters that XML doesn't allow. To keep a built-in handler's
+other behaviour, subclass it, e.g. :class:`~ncclient.devices.iosxe.IosxeDeviceHandler`, rather than
+``DefaultDeviceHandler``. ``examples/base/nc14.py`` is a complete example.
 
 Vendor operations
 ^^^^^^^^^^^^^^^^^

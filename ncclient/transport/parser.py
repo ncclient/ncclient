@@ -104,6 +104,17 @@ class DefaultXMLParser:
             else:
                 self._parse10()
 
+    def _dispatch(self, data, strip=False):
+        """Decode one framed message, *data*, with the device handler, and
+        dispatch it. A message it rejects fails the RPC it answers (#718)."""
+        handler = self._session._device_handler
+        try:
+            message = handler.decode_message(data) if handler is not None else textify(data)
+        except Exception as e:
+            self._session._dispatch_malformed(data, e)
+            return
+        self._session._dispatch_message(message.strip() if strip else message)
+
     def _parse10(self):
 
         """Messages are delimited by MSG_DELIM. The buffer could have grown by
@@ -117,8 +128,7 @@ class DefaultXMLParser:
         if MSG_DELIM.encode('UTF-8') in buf.read():
             buf.seek(0)
             msg, _, remaining = buf.read().partition(MSG_DELIM.encode('UTF-8'))
-            msg = textify(msg).strip()
-            self._session._dispatch_message(msg)
+            self._dispatch(msg, strip=True)
             self._session._buffer = StringIO()
             self._parsing_pos10 = 0
             if len(remaining.strip()) > 0:
@@ -183,10 +193,10 @@ class DefaultXMLParser:
                 # whole message, save back remainder (if any) to buffer
                 # and dispatch the message
                 start += re_end
-                message = textify(b''.join(self._session._message_list))
+                message = b''.join(self._session._message_list)
                 self._session._message_list = []
                 self.logger.debug('_parse11: found end of message delimiter')
-                self._session._dispatch_message(message)
+                self._dispatch(message)
                 break
 
             elif re_result.group(1):
