@@ -209,6 +209,8 @@ relying on deliberately.
   - fix and behaviour change, #708: a synchronous RPC that times out is no longer kept for the life of the
     session. A reply with an unknown `message-id`, e.g. a late one, is logged and dropped; it used to raise
     `OperationError` on the session thread, which ended the session.
+  - fix, #710: `replace_namespace()` no longer raises on
+    processing instructions or entity references, which broke the Junos handler's `get-schema` workaround;
   - new, provisional, #711: YANG Push and dynamic subscriptions (RFC 8639/8641):
     `establish_subscription` (with a callback and errback per subscription), `modify_subscription`,
     `delete_subscription` and `kill_subscription`, and the `YangPushNotification` and
