@@ -211,6 +211,8 @@ relying on deliberately.
     `OperationError` on the session thread, which ended the session.
   - fix, #710: `replace_namespace()` no longer raises on
     processing instructions or entity references, which broke the Junos handler's `get-schema` workaround;
+  - fix, #713: capabilities in the server's hello are stripped of surrounding whitespace, which IOS XE adds to
+    one, so they can be looked up; an empty `<capability/>` no longer fails the connection;
   - new, provisional, #711: YANG Push and dynamic subscriptions (RFC 8639/8641):
     `establish_subscription` (with a callback and errback per subscription), `modify_subscription`,
     `delete_subscription` and `kill_subscription`, and the `YangPushNotification` and

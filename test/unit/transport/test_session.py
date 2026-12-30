@@ -293,6 +293,19 @@ class TestSession(unittest.TestCase):
         caps = ["candidate", "validate"]
         self.assertEqual(capabilities._dict, Capabilities(caps)._dict)
 
+    def test_hello_handler_parse_strips_whitespace(self):
+        # #713: IOS XE wraps a capability in whitespace; empty ones are skipped.
+        raw = ('<hello xmlns="urn:ietf:params:xml:ns:netconf:base:1.0"><capabilities>'
+               '<capability>urn:ietf:params:netconf:base:1.1</capability>'
+               '<capability>\n        urn:ietf:params:netconf:capability:notification:1.1\n'
+               '      </capability><capability> </capability><capability/>'
+               '</capabilities><session-id>7</session-id></hello>')
+        _, caps = HelloHandler.parse(raw)
+        self.assertIn(':notification:1.1', caps)
+        self.assertIn('urn:ietf:params:netconf:capability:notification:1.1', caps)
+        self.assertEqual(list(caps), ['urn:ietf:params:netconf:base:1.1',
+                                      'urn:ietf:params:netconf:capability:notification:1.1'])
+
     def test_notification_handler_valid_notification(self):
         q = Queue()
         listener = NotificationHandler(q)

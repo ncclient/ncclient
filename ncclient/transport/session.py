@@ -428,7 +428,10 @@ class HelloHandler(SessionListener):
             elif child.tag == qualify("capabilities") or child.tag == "capabilities" :
                 for cap in child.getchildren():
                     if cap.tag == qualify("capability") or cap.tag == "capability":
-                        capabilities.append(cap.text)
+                        # An anyURI: surrounding whitespace isn't part of it (#713)
+                        uri = (cap.text or "").strip()
+                        if uri:
+                            capabilities.append(uri)
         return sid, Capabilities(capabilities)
 
 
