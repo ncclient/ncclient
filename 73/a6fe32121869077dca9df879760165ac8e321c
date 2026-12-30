@@ -1,0 +1,23 @@
+ncclient/operations/rpc.py
+  s_a3de1311d496c0::t_74cbfe8d1c833b 254-257
+docs/source/transport.rst
+  s_a3de1311d496c0::t_3fcd439a08e755 77-78
+test/unit/transport/test_malformed.py
+  s_a3de1311d496c0::t_74cbfe8d1c833b 217-229
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "73a6fe32121869077dca9df879760165ac8e321c",
+  "prompts": {},
+  "sessions": {
+    "s_a3de1311d496c0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e7f462d0-83ca-4299-bd38-d650a9ca0d3e",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Einar Nilsen-Nygaard <einarnn@gmail.com>"
+    }
+  }
+}
