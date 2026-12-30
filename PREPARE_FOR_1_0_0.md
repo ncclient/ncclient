@@ -160,7 +160,8 @@ relying on deliberately.
 - [x] #450 (RFC 8526 `<get-data>`, relates to #538): landed, reworked, as #698; #450 closed as superseded.
 - [x] #559 (shell commands in `ssh_config`): closed. It let a host name inject shell commands through `%h` (the
       class of OpenSSH's CVE-2023-51385), and `ProxyCommand sh -c "..."` already gives shell features.
-- [x] #540 ("more pythonic"): closed 2026-12-29, with a link to `540_ANALYSIS.md`.
+- [x] #540 ("more pythonic"): closed 2026-12-29, with a link to the analysis
+      ([`540_ANALYSIS.md` at `e64be89`](https://github.com/ncclient/ncclient/blob/e64be89/540_ANALYSIS.md)).
 
 ### 1.10 Ship 0.9.0
 
