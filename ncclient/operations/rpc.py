@@ -165,9 +165,11 @@ class RPCReply:
             # Create RPCError objects from <rpc-error> elements
             error = root.find('.//'+qualify('rpc-error'))
             if error is not None:
-                for err in root.getiterator(error.tag):
-                    # Process a particular <rpc-error>
-                    self._errors.append(self.ERROR_CLS(err))
+                # Assign rather than append: if the parsing hook below
+                # raises, the reply stays unparsed and a later parse()
+                # must not duplicate these errors.
+                self._errors = [self.ERROR_CLS(err)
+                                for err in root.getiterator(error.tag)]
         try:
             self._parsing_hook(root)
         except Exception as e:
