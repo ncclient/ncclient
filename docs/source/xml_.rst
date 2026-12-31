@@ -37,3 +37,8 @@ Conversion
 
 .. autofunction:: validated_element
 
+Transformed replies
+-------------------
+
+.. autoclass:: NCElement
+    :members: root, ok, error, errors, xml, data, xpath, find, findtext, findall, tostring, data_xml
