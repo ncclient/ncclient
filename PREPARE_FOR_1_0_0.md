@@ -68,7 +68,8 @@ Work through the phases in order. Items marked **DECISION** need a maintainer ca
     `manager._timeout` → `Manager.timeout`.
 - [ ] Until PyEZ has moved, keep what it depends on: `_NCElement__doc` (pinned by a test), the `NCElement(result,
       transform_reply, huge_tree)` constructor, which it calls directly, and `ExecuteRpc.request`'s three
-      parameters, since adding one would turn PyEZ's `filter_xml` off. Pin the last two in the snapshot test.
+      parameters, since adding one would turn PyEZ's `filter_xml` off. All three are pinned in
+      `test/unit/test_public_api.py` (`test_ncelement_private_doc_still_works`, `test_signatures_pyez_depends_on`).
 - [x] Test that vendor operations take precedence (test-only): `m.commit` and `m.rpc` on junos, and `m.commit` on
       sros, must dispatch to the vendor classes, not `edit.Commit` / `GenericRPC`. Nothing checks this today, and
       it's what #540 would have broken. Put it in `test/unit/test_public_api.py`.
