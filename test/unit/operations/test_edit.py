@@ -262,6 +262,15 @@ class TestEdit(unittest.TestCase):
         self.assertEqual(call, xml)
 
     @patch('ncclient.operations.RPC._request')
+    def test_commit_with_integer_timeout(self, mock_request):
+        session = ncclient.transport.SSHSession(self.device_handler)
+        session._server_capabilities = [':candidate', ":confirmed-commit"]
+        obj = Commit(session, self.device_handler, raise_mode=RaiseMode.ALL)
+        obj.request(confirmed=True, timeout=60)
+        node = mock_request.call_args_list[0][0][0]
+        self.assertEqual(node.findtext("{*}confirm-timeout"), "60")
+
+    @patch('ncclient.operations.RPC._request')
     def test_commit_exception(self, mock_request):
         session = ncclient.transport.SSHSession(self.device_handler)
         session._server_capabilities = [':candidate']

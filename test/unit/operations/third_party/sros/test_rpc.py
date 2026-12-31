@@ -46,3 +46,16 @@ class TestRPC(unittest.TestCase):
         call = ElementTree.tostring(call)
 
         self.assertEqual(call, xml)
+
+    @patch('ncclient.transport.SSHSession')
+    @patch('ncclient.operations.third_party.sros.rpc.RPC._request')
+    @patch('ncclient.operations.third_party.sros.rpc.RPC._assert')
+    def test_commit_with_integer_timeout(self, mock_assert, mock_request, mock_session):
+        device_handler = manager.make_device_handler({'name': 'sros'})
+        session = ncclient.transport.SSHSession(device_handler)
+        obj = Commit(session, device_handler, raise_mode=RaiseMode.ALL)
+
+        obj.request(confirmed=True, timeout=60)
+
+        node = mock_request.call_args_list[0][0][0]
+        self.assertEqual(node.findtext("{*}confirm-timeout"), "60")
