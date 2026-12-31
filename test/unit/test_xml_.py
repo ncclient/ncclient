@@ -6,6 +6,7 @@ import sys
 import tempfile
 
 from ncclient import manager
+from ncclient.operations.rpc import RPCReply
 from ncclient.xml_ import *
 from ncclient.transport.third_party.junos.parser import _get_sax_parser_root
 file_path = os.path.join(os.getcwd(), "test", "unit", "reply1")
@@ -98,6 +99,36 @@ class Test_NCElement(unittest.TestCase):
                 element.xpath(query)
             self.assertEqual(
                 element.xpath("//host-name[re:test(., '^R1$')]")[0].text, 'R1')
+
+    REPLY = ('<rpc-reply xmlns="urn:ietf:params:xml:ns:netconf:base:1.0" message-id="101">'
+             '<software-information><host-name>R1</host-name></software-information>'
+             '</rpc-reply>')
+
+    def ncelement(self, handler_name):
+        """REPLY as an operation returns it with the named device handler."""
+        reply = RPCReply(self.REPLY)
+        reply.parse()
+        transform = manager.make_device_handler({'name': handler_name}).transform_reply()
+        return NCElement(reply, transform)
+
+    def test_root_is_the_transformed_reply(self):
+        result = self.ncelement('junos')
+        # The Junos transform strips namespaces; the original reply keeps them.
+        self.assertEqual(result.root.tag, 'rpc-reply')
+        self.assertEqual(result.root.findtext('software-information/host-name'), 'R1')
+        self.assertIn('xmlns="urn:ietf:params:xml:ns:netconf:base:1.0"', result.xml)
+        # The element find() and xpath() search, not a copy.
+        self.assertIs(result.find('.'), result.root)
+        self.assertIs(result.xpath('/rpc-reply')[0], result.root)
+        self.assertEqual(to_xml(result.root), result.data_xml)
+
+    def test_root_with_a_transform_function(self):
+        # ALU strips namespaces from the reply's own root; SR OS passes it through.
+        for handler_name, tag in (('alu', 'rpc-reply'), ('sros', qualify('rpc-reply'))):
+            with self.subTest(handler=handler_name):
+                result = self.ncelement(handler_name)
+                self.assertEqual(result.root.tag, tag)
+                self.assertIs(result.find('.'), result.root)
 
 
 class TestXML(unittest.TestCase):

@@ -171,6 +171,10 @@ XPATH_NAMESPACES = {
 
 
 class NCElement:
+    """What a synchronous operation returns instead of an
+    :class:`~ncclient.operations.RPCReply` when the device handler transforms
+    replies (``transform_reply()``), as the Junos handler does."""
+
     def __init__(self, result, transform_reply, huge_tree=False):
         self.__result = result
         self.__transform_reply = transform_reply
@@ -210,6 +214,18 @@ class NCElement:
         element, for replies that have one (e.g. ``get`` and ``get_config``)."""
         return self.__result.data
 
+    @property
+    def root(self):
+        """The transformed reply, as an lxml element: the one :meth:`xpath`, :meth:`find`,
+        :meth:`findtext` and :meth:`findall` search, and :attr:`data_xml` serializes. It is
+        not a copy, so changes to it change what they see.
+
+        With an XSLT transform, such as the Junos handler's, it is the transformation's
+        result. With a transform function, it is what the function returns: for the ALU and
+        SR OS handlers, the reply's own root element. :attr:`xml` and :attr:`data` give the
+        untransformed reply."""
+        return self.__doc
+
     def xpath(self, expression, namespaces={}, **kwargs):
         """Perform XPath navigation on an object
 
@@ -218,7 +234,7 @@ class NCElement:
                 expression.
             namespaces: Prefix mappings that extend or override the
                 default XPath namespaces for this call only.
-            **kwargs: Passed through to lxml's xpath(), e.g. XPath
+            ``**kwargs``: Passed through to lxml's xpath(), e.g. XPath
                 variables (``val=...`` for ``$val``), ``extensions``
                 or ``smart_strings``.
         Returns:

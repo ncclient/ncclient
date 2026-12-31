@@ -17,6 +17,7 @@ import ncclient
 from ncclient import manager
 from ncclient.transport.ssh import SSHSession
 from ncclient.transport.tls import TLSSession
+from ncclient.xml_ import NCElement
 
 # Names each public module must provide (Tier 1 and Tier 2, PUBLIC_API_DRAFT.md §2-§3).
 PUBLIC_NAMES = {
@@ -89,6 +90,13 @@ DOWNSTREAM_IMPORTS = [
 # Public device_params names (PUBLIC_API_DRAFT.md). csr is deprecated and warns.
 DEVICE_HANDLERS = ["default", "junos", "nexus", "iosxr", "iosxe", "huawei", "huaweiyang", "h3c",
                    "hpcomware", "alu", "sros", "ericsson", "ciena"]
+
+# The public attributes of the NCElement that operations return when the
+# device handler transforms replies.
+NCELEMENT_ATTRIBUTES = {
+    "ok", "error", "errors", "xml", "data", "root", "xpath", "find", "findtext", "findall",
+    "tostring", "data_xml",
+}
 
 MANAGER_ATTRIBUTES = {
     "execute", "locked", "take_notification", "session", "force_close", "scp",
@@ -202,6 +210,18 @@ class TestManagerSurface(unittest.TestCase):
         for name in MANAGER_ATTRIBUTES:
             with self.subTest(name=name):
                 self.assertTrue(hasattr(manager.Manager, name))
+
+    def test_ncelement_attributes(self):
+        for name in NCELEMENT_ATTRIBUTES:
+            with self.subTest(name=name):
+                self.assertTrue(hasattr(NCElement, name))
+
+    def test_ncelement_private_doc_still_works(self):
+        # PyEZ and NAPALM read the name-mangled _NCElement__doc. Keep it, the
+        # same element as the public root, until they have moved to root (#732).
+        handler = manager.make_device_handler({"name": "junos"})
+        result = NCElement("<rpc-reply><ok/></rpc-reply>", handler.transform_reply())
+        self.assertIs(result._NCElement__doc, result.root)
 
     def test_session_and_device_handler(self):
         # Public replacements for the private _session and _device_handler
