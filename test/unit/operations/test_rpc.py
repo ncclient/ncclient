@@ -201,6 +201,26 @@ class TestRPC(unittest.TestCase):
         self.assertEqual(xml4, obj.xml)
         self.assertTrue(obj._parsed)
 
+    def test_rpc_reply_reparse_after_hook_failure_does_not_duplicate_errors(self):
+        # A parsing hook that fails (and whose workaround also fails, or
+        # is absent) leaves the reply unparsed; parsing again must not
+        # append the same <rpc-error> elements a second time.
+        attempts = []
+
+        class FlakyReply(RPCReply):
+            def _parsing_hook(self, root):
+                attempts.append(1)
+                if len(attempts) == 1:
+                    raise ValueError("device quirk")
+
+        obj = FlakyReply(xml_warning_only_two)
+        with self.assertRaises(ValueError):
+            obj.parse()
+        obj.parse()
+        self.assertEqual(
+            [err.message for err in obj.errors],
+            ["first warning", "second warning"])
+
     def test_rpc_reply_huge_text_node_exception(self):
         obj = RPCReply(xml5_huge)
         self.assertRaises(etree.XMLSyntaxError, obj.parse)
