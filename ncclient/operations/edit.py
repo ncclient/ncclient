@@ -162,7 +162,7 @@ class Commit(RPC):
             self._assert(":confirmed-commit")
             sub_ele(node, "confirmed")
             if timeout is not None:
-                sub_ele(node, "confirm-timeout").text = timeout
+                sub_ele(node, "confirm-timeout").text = str(timeout)
             if persist is not None:
                 sub_ele(node, "persist").text = persist
         if persist_id:
