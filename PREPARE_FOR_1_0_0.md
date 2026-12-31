@@ -54,11 +54,21 @@ Work through the phases in order. Items marked **DECISION** need a maintainer ca
 
 - [x] Add a read-only `Manager.device_handler` property. PyEZ reaches into `_conn._device_handler.transform_reply`.
 - [x] Add `Manager.device_handler` and `Manager.session()` to the snapshot test.
-- [ ] Ask downstream projects to move off private attributes:
-  - PyEZ: `_conn._session` → `Manager.session()` (0.8.0), `_conn._device_handler` → `Manager.device_handler`,
-    `._NCElement__doc` → `NCElement.root` (#732; PyEZ reads it on every `dev.rpc` call);
-  - NAPALM (Junos driver): `._NCElement__doc` → `NCElement.root` (#732);
-  - Ansible `netcommon`: `manager._timeout` → `Manager.timeout`.
+- [ ] Ask downstream projects to move off private attributes. Asked 2026-12-31, pointing at `0.9.0rc4`; track
+      these until they're closed:
+  - PyEZ, [Juniper/py-junos-eznc#1441](https://github.com/Juniper/py-junos-eznc/issues/1441):
+    `_conn._session` → `Manager.session()` (0.8.0), `_conn._device_handler` → `Manager.device_handler`,
+    `._NCElement__doc` → `NCElement.root` (#732; PyEZ reads it on every `dev.rpc` call). Also asked: detect
+    `filter_xml` by name, not by `ExecuteRpc.request` having exactly three parameters;
+  - NAPALM, [napalm-automation/napalm#2362](https://github.com/napalm-automation/napalm/issues/2362): Junos
+    driver `._NCElement__doc` → `NCElement.find()`, and `_session.transport` → `Manager.session().transport` in
+    the Junos and IOS-XR NETCONF drivers;
+  - Ansible `netcommon`,
+    [ansible-collections/ansible.netcommon#845](https://github.com/ansible-collections/ansible.netcommon/issues/845):
+    `manager._timeout` → `Manager.timeout`.
+- [ ] Until PyEZ has moved, keep what it depends on: `_NCElement__doc` (pinned by a test), the `NCElement(result,
+      transform_reply, huge_tree)` constructor, which it calls directly, and `ExecuteRpc.request`'s three
+      parameters, since adding one would turn PyEZ's `filter_xml` off. Pin the last two in the snapshot test.
 - [x] Test that vendor operations take precedence (test-only): `m.commit` and `m.rpc` on junos, and `m.commit` on
       sros, must dispatch to the vendor classes, not `edit.Commit` / `GenericRPC`. Nothing checks this today, and
       it's what #540 would have broken. Put it in `test/unit/test_public_api.py`.
