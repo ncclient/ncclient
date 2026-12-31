@@ -55,7 +55,9 @@ Work through the phases in order. Items marked **DECISION** need a maintainer ca
 - [x] Add a read-only `Manager.device_handler` property. PyEZ reaches into `_conn._device_handler.transform_reply`.
 - [x] Add `Manager.device_handler` and `Manager.session()` to the snapshot test.
 - [ ] Ask downstream projects to move off private attributes:
-  - PyEZ: `_conn._session` → `Manager.session()` (0.8.0), `_conn._device_handler` → `Manager.device_handler`;
+  - PyEZ: `_conn._session` → `Manager.session()` (0.8.0), `_conn._device_handler` → `Manager.device_handler`,
+    `._NCElement__doc` → `NCElement.root` (#732; PyEZ reads it on every `dev.rpc` call);
+  - NAPALM (Junos driver): `._NCElement__doc` → `NCElement.root` (#732);
   - Ansible `netcommon`: `manager._timeout` → `Manager.timeout`.
 - [x] Test that vendor operations take precedence (test-only): `m.commit` and `m.rpc` on junos, and `m.commit` on
       sros, must dispatch to the vendor classes, not `edit.Commit` / `GenericRPC`. Nothing checks this today, and
@@ -252,6 +254,9 @@ relying on deliberately.
     thread, which ended the session;
   - fix: setting `rpc.is_async = True` on an operation raised `AttributeError` (it checked a `can_pipeline`
     that no session has).
+  - new, #732: `NCElement.root`, the transformed reply as an lxml element (the one `xpath()` and `find()`
+    search), so PyEZ and NAPALM can stop reading the private `_NCElement__doc`, which a test keeps working
+    meanwhile; `examples/base/nc15.py` uses it.
 - [ ] Tag `v0.9.0rc1`, soak, then `v0.9.0`. `v0.9.0rc1`: tagged and published 2026-12-30 (PyPI pre-release,
       GitHub pre-release with the notes; `releases/latest` is still v0.8.0). Release by tag, never in the web UI:
       `git tag -a v0.9.0rc1 -m "ncclient 0.9.0rc1" && git push origin v0.9.0rc1` (one tag by name, never
