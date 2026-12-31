@@ -272,6 +272,19 @@ class TestManagerSurface(unittest.TestCase):
         from ncclient.transport.unixSocket import UnixSocketSession
         self.assertEqual(_parameters(UnixSocketSession.connect), ["path", "timeout"])
 
+    def test_signatures_pyez_depends_on(self):
+        # Keep these until PyEZ has moved (Juniper/py-junos-eznc#1441).
+        # PyEZ calls NCElement(reply, transform_reply) and, by position,
+        # NCElement(reply, transform_reply, huge_tree).
+        self.assertEqual(_parameters(NCElement), ["result", "transform_reply", "huge_tree"])
+        self.assertIs(inspect.signature(NCElement).parameters["huge_tree"].default, False)
+        # PyEZ only passes filter_xml if ExecuteRpc.request has exactly three
+        # parameters, self included, so adding an optional one would turn it
+        # off without an error.
+        from ncclient.operations.third_party.juniper.rpc import ExecuteRpc
+        self.assertEqual(len(inspect.signature(ExecuteRpc.request).parameters), 3)
+        self.assertEqual(_parameters(ExecuteRpc.request), ["rpc", "filter_xml"])
+
 
 class TestPermissionErrorAlias(unittest.TestCase):
 
