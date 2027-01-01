@@ -340,9 +340,15 @@ def call_home(*args, **kwds):
                               password="admin",
                               hostkey_b64="AAAAC3NzaC1lZDI1NTE5AAAA...")
 
-    Don't rely on :file:`known_hosts` here: *host* and *port* are the listening
-    address, so that is what the key is looked up under, and what
-    *unknown_host_cb* is given, not the device's. And never pass
+    Without *hostkey_b64*, the key is checked against :file:`known_hosts`
+    under the connecting device's address (the peer IP from ``accept()``,
+    plain-host form only, since its source port is ephemeral), and that
+    address is what *unknown_host_cb* and
+    :exc:`~ncclient.transport.SSHUnknownHostError` report. *host* and *port*
+    remain the listening address: they are what gets bound, and *ssh_config*
+    ``Host`` matching stays keyed to *host*. Keying identity to a source IP
+    is weak behind NAT or with shared or dynamic addresses, so pinning with
+    *hostkey_b64* stays the recommended option. Never pass
     ``hostkey_verify=False``: whoever connects first, impostor or not, is sent
     the credentials.
 
@@ -368,6 +374,9 @@ def call_home(*args, **kwds):
         srv_socket.close()
     logger.info('Callhome connection initiated from remote host {0}'.format(remote_host))
     kwds['sock'] = sock
+    # accept() returns (ip, port); verify the host key against the device's
+    # address, not the listen address in host/port (#729).
+    kwds['hostkey_host'] = remote_host[0] if isinstance(remote_host, tuple) else remote_host
     return connect_ssh(*args, **kwds)
 
 class Manager:

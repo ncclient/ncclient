@@ -198,7 +198,8 @@ class SSHSession(Session):
             auth_timeout        = None,
             auth_handler        = None,
             disabled_algorithms = None,
-            channel             = None):
+            channel             = None,
+            hostkey_host        = None):
 
         """Connect via SSH and initialize the NETCONF session. First attempts the publickey authentication method and then password authentication.
 
@@ -247,6 +248,15 @@ class SSHSession(Session):
         *auth_timeout* is an optional timeout (in seconds) for the SSH authentication phase. When unset, paramiko's default is used. Raise this for devices with slow authentication backends.
 
         *disabled_algorithms* is an optional dictionary passed to paramiko's `Transport` to disable specific algorithms, e.g. `{'pubkeys': ['rsa-sha2-512', 'rsa-sha2-256']}` for older devices whose SSH servers do not support RSA SHA-2 public key authentication. Keys are paramiko algorithm categories (e.g. `ciphers`, `macs`, `keys`, `kex`, `pubkeys`). When unset, paramiko's defaults are used. Note that this can only disable algorithms, not add them: paramiko 5.0 and later removed the legacy SHA-1 `ssh-rsa` signature algorithm entirely, so devices that only accept `ssh-rsa` for RSA public key authentication require `paramiko<5`.
+
+        *hostkey_host* is the name the host key is verified against: the
+        :file:`known_hosts` lookup (plain-host form only), the host passed to
+        *unknown_host_cb*, and the host in
+        :exc:`~ncclient.transport.SSHUnknownHostError`. It defaults to *host*.
+        :func:`~ncclient.manager.call_home` sets it to the connecting device's
+        address, since there *host* is the listening address. *ssh_config*
+        ``Host`` matching stays keyed to *host*, and *hostkey_b64* is
+        unaffected.
 
         *channel* is an optional, already open `paramiko.Channel` on which the caller has already invoked the NETCONF subsystem, over a transport the caller has already connected and authenticated. ncclient then skips its own socket, host key verification, authentication and subsystem setup, and starts the NETCONF hello exchange on this channel. All other arguments except *host* and *timeout* are ignored. ncclient takes ownership of the channel and closes it when the session closes, but the transport remains the caller's: ncclient never closes it.
         """
@@ -374,9 +384,10 @@ class SSHSession(Session):
         elif self._host_keys:
             # Else set preferred host keys to those we possess for the host
             # (avoids situation where known_hosts contains a valid key for the host, but that key type is not selected during negotiation)
-            known_host_keys_for_this_host = self._host_keys.lookup(host) or {}
-            host_port = '[%s]:%s' % (host, port)
-            known_host_keys_for_this_host.update(self._host_keys.lookup(host_port) or {})
+            known_host_keys_for_this_host = self._host_keys.lookup(hostkey_host or host) or {}
+            if not hostkey_host:
+                host_port = '[%s]:%s' % (host, port)
+                known_host_keys_for_this_host.update(self._host_keys.lookup(host_port) or {})
             if known_host_keys_for_this_host:
                 self._transport._preferred_keys = _preferred_host_key_algorithms(
                     known_host_keys_for_this_host
@@ -395,8 +406,14 @@ class SSHSession(Session):
             is_known_host = False
 
             # For looking up entries for nonstandard (22) ssh ports in known_hosts
-            # we enclose host in brackets and append port number
-            known_hosts_lookups = [host, '[%s]:%s' % (host, port)]
+            # we enclose host in brackets and append port number. With
+            # hostkey_host (call-home) only the plain peer address is looked
+            # up: the peer's source port is ephemeral, so [ip]:port is
+            # meaningless there.
+            if hostkey_host:
+                known_hosts_lookups = [hostkey_host]
+            else:
+                known_hosts_lookups = [host, '[%s]:%s' % (host, port)]
 
             if hostkey_b64:
                 # If hostkey specified, remote host /must/ use that hostkey
@@ -406,7 +423,7 @@ class SSHSession(Session):
                 # Check known_hosts
                 is_known_host = any(self._host_keys.check(lookup, server_key_obj) for lookup in known_hosts_lookups)
 
-            if not is_known_host and not unknown_host_cb(host, fingerprint):
+            if not is_known_host and not unknown_host_cb(known_hosts_lookups[0], fingerprint):
                 raise SSHUnknownHostError(known_hosts_lookups[0], fingerprint)
 
         # Authenticating with our private key/identity

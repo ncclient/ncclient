@@ -1,3 +1,14 @@
+version 0.9.0 (unreleased)
+-------------
+
+* Behaviour change: ``call_home()`` now verifies the host key against the
+  connecting device's address instead of the listen address. ``known_hosts``
+  is looked up under the peer IP (plain-host form), and ``unknown_host_cb``
+  and ``SSHUnknownHostError`` report that address. A ``known_hosts`` entry
+  under the listen address (e.g. ``[0.0.0.0]:4334``) no longer matches;
+  move it to the device's address, or pin the key with ``hostkey_b64``
+  (still the recommended option).
+
 version 0.6.11
 -------------
 
