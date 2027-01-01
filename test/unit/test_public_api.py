@@ -142,6 +142,7 @@ CONNECT_PARAMETERS = {
         "key_filename", "allow_agent", "hostkey_verify", "hostkey_b64", "look_for_keys",
         "ssh_config", "sock_fd", "bind_addr", "sock", "keepalive", "environment",
         "banner_timeout", "auth_timeout", "auth_handler", "disabled_algorithms", "channel",
+        "hostkey_host",
     ],
     TLSSession: [
         "host", "port", "keyfile", "certfile", "ca_certs", "protocol", "check_hostname",

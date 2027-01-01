@@ -123,7 +123,7 @@ class TestSSHSessionAgainstServer(unittest.TestCase):
         self.addCleanup(m.close_session)
         return m
 
-    def ssh_config(self, *known_hosts):
+    def ssh_config(self, *known_hosts, **kwds):
         """An ssh_config file whose UserKnownHostsFile holds *known_hosts*."""
         home = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, home, ignore_errors=True)
@@ -132,8 +132,8 @@ class TestSSHSessionAgainstServer(unittest.TestCase):
             f.write("".join(line + "\n" for line in known_hosts))
         config = os.path.join(home, "config")
         with open(config, "w") as f:
-            f.write("Host 127.0.0.1\n  UserKnownHostsFile %s\n  ConnectTimeout 10\n  Compression yes\n"
-                    % known_hosts_file)
+            f.write("Host %s\n  UserKnownHostsFile %s\n  ConnectTimeout 10\n  Compression yes\n"
+                    % (kwds.get("host", "127.0.0.1"), known_hosts_file))
         return config
 
     def test_known_host_key(self):
@@ -150,6 +150,57 @@ class TestSSHSessionAgainstServer(unittest.TestCase):
         fingerprint = HOST_KEY.get_fingerprint().hex()
         self.assertEqual(cm.exception.fingerprint,
                          ":".join(fingerprint[i:i + 2] for i in range(0, len(fingerprint), 2)))
+
+    def _call_home(self, known_hosts, unknown_host_cb=None):
+        """A paramiko server dials into call_home() listening on 0.0.0.0;
+        the peer address is 127.0.0.1. Returns the Manager or raises."""
+        with socket.socket() as s:
+            s.bind(("127.0.0.1", 0))
+            port = s.getsockname()[1]
+        transports = []
+        self.addCleanup(lambda: [t.close() for t in transports])
+
+        def device():
+            for _ in range(100):
+                try:
+                    conn = socket.create_connection(("127.0.0.1", port), timeout=5)
+                    break
+                except OSError:
+                    threading.Event().wait(0.05)
+            else:
+                return
+            transport = paramiko.Transport(conn)
+            transports.append(transport)
+            transport.add_server_key(HOST_KEY)
+            try:
+                transport.start_server(server=_Server())
+            except (paramiko.SSHException, EOFError, OSError):
+                pass
+
+        threading.Thread(target=device, daemon=True).start()
+        kwds = {}
+        if unknown_host_cb is not None:
+            kwds["unknown_host_cb"] = unknown_host_cb
+        m = manager.call_home(host="0.0.0.0", port=port, username="u", password="pw",
+                              timeout=10, hostkey_verify=True,
+                              ssh_config=self.ssh_config(*known_hosts, host="0.0.0.0"),
+                              allow_agent=False, look_for_keys=False, **kwds)
+        self.addCleanup(m.close_session)
+        return m
+
+    def test_call_home_known_hosts_matched_under_peer_address(self):
+        # #729: the key is in known_hosts under the device's address
+        # (127.0.0.1), not the listen address (0.0.0.0).
+        line = "127.0.0.1 %s %s" % (HOST_KEY.get_name(), HOST_KEY.get_base64())
+        m = self._call_home([line])
+        self.assertTrue(m.connected)
+
+    def test_call_home_unknown_host_reports_peer_address(self):
+        seen = []
+        with self.assertRaises(SSHUnknownHostError) as cm:
+            self._call_home([], unknown_host_cb=lambda host, fp: seen.append(host) or False)
+        self.assertEqual(seen, ["127.0.0.1"])
+        self.assertEqual(cm.exception.host, "127.0.0.1")
 
     def test_netconf_subsystem_rejected(self):
         port = self.serve(_Server(subsystem=False))

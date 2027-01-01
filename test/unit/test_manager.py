@@ -430,12 +430,13 @@ class TestManager(unittest.TestCase):
         mock_server_socket = MagicMock()
         mock_socket_open.return_value = mock_server_socket
         mock_server_socket.accept.return_value = (mock_connected_socket,
-                                                  'remote.host')
+                                                  ('127.0.0.1', 54321))
 
         with manager.call_home(host='0.0.0.0', port=1234) as chm:
             mock_ssh.assert_called_once_with(host='0.0.0.0',
                                                 port=1234,
-                                                sock=mock_connected_socket)
+                                                sock=mock_connected_socket,
+                                                hostkey_host='127.0.0.1')
 
     @patch('socket.socket')
     @patch('ncclient.manager.connect_ssh')
@@ -451,7 +452,8 @@ class TestManager(unittest.TestCase):
         mock_server_socket.setsockopt.assert_called_once_with(
             socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         mock_ssh.assert_called_once_with(host='0.0.0.0', port=1234,
-                                         sock=mock_connected_socket)
+                                         sock=mock_connected_socket,
+                                         hostkey_host='remote.host')
         mock_server_socket.close.assert_called_once()
 
     @patch('socket.socket')
